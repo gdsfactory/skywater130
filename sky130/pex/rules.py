@@ -2039,23 +2039,49 @@ def _build_parasitics(tech: Techfile) -> None:
         )
     )
 
-    # PALACE-FIT gf-pex benchmarks (block copied as-is from gf-pex gfpexconfg/sky130A.py)
-    # BEGIN fitted capacitance factors: written by benchmarks/fit_sky130A.py, do not edit by hand
-    # fitted against Palace (pattern database, 54 designs, 120 capacitances): median error coupling 15.9 %, substrate 14.3 %
+    # BEGIN fitted capacitance factors: FasterCap Maxwell matrices of 3000 generated
+    # designs (pind-gnn capacitance_fit, gfpex shielding terms); median
+    # |log(gfpex / FasterCap)| coupling 0.249, substrate 0.139
     ci.fitting_factors = CapacitanceFittingFactors(
-        sidewall_scaling_factor=0.9452,
-        sidewall_fringing_exponent=1.245,
-        sidewall_scaling_exponent=-1.768,
-        overlap_scaling_factor=1.17,
-        overlap_scaling_exponent=5,
-        overlap_area_offset=0.001,
-        fringe_shielding_factor=8.32,
-        sidewall_shielding_exponent=0.6224,
-        substrate_overlap_scaling_factor=1.453,
-        substrate_overlap_scaling_exponent=3.739,
-        substrate_overlap_area_offset=0.001,
-        substrate_fringe_shielding_factor=6.537,
-        substrate_sidewall_shielding_exponent=0.9405,
+        sidewall_scaling_factor=0.739773,
+        sidewall_fringing_exponent=1.0736,
+        fringe_shielding_factor=2.59761,
+        substrate_fringe_shielding_factor=2.92217,
+        sidewall_total_factor=1.20535,
+        sidewall_total_exponent=0.931062,
+        sidewall_shielded_factor=-4.10714,
+        sidewall_shielded_exponent=0.506068,
+        sidewall_offset=-0.0687614,
+        overlap_total_factor=1.04297,
+        overlap_total_exponent=0.965113,
+        overlap_shielded_factor=1.67362,
+        overlap_shielded_exponent=0.836707,
+        overlap_offset=0.00283792,
+        halo_total_factor=0.34436,
+        halo_total_exponent=1.42226,
+        halo_shielded_factor=0.406286,
+        halo_shielded_exponent=1.38419,
+        halo_offset=0.940131,
+        halo_length_total_factor=0.993079,
+        halo_length_total_exponent=1.26194,
+        halo_length_shielded_factor=0.943684,
+        halo_length_shielded_exponent=1.14867,
+        halo_length_offset=-0.0251339,
+        substrate_overlap_total_factor=1.0923,
+        substrate_overlap_total_exponent=0.999173,
+        substrate_overlap_shielded_factor=0.970345,
+        substrate_overlap_shielded_exponent=0.815478,
+        substrate_overlap_offset=0.0117187,
+        substrate_halo_total_factor=0.90678,
+        substrate_halo_total_exponent=0.808914,
+        substrate_halo_shielded_factor=0.725669,
+        substrate_halo_shielded_exponent=0.849917,
+        substrate_halo_offset=-0.0382807,
+        substrate_halo_length_total_factor=0.771439,
+        substrate_halo_length_total_exponent=0.810878,
+        substrate_halo_length_shielded_factor=0.653674,
+        substrate_halo_length_shielded_exponent=0.816958,
+        substrate_halo_length_offset=-0.0589736,
     )
     # END fitted capacitance factors
 
