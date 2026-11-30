@@ -348,13 +348,13 @@ def sky130_fd_pr__res_generic_po(
         res_width: width of the resistor body (W) in um.
         res_length: length of the resistor body (L) in um.
 
-    .. plot::
-      :include-source:
+    Examples:
+        ```python
+        import sky130
 
-      import sky130
-
-      c = sky130.pcells.sky130_fd_pr__res_generic_po()
-      c.plot()
+        c = sky130.pcells.sky130_fd_pr__res_generic_po()
+        c.plot()
+        ```
     """
     c = gf.Component()
     W = res_width
@@ -481,13 +481,13 @@ def sky130_fd_pr__res_high_po_0p35(
         res_width: width of the resistor body (W) in um.
         res_length: length of the resistor body (L) in um.
 
-    .. plot::
-      :include-source:
+    Examples:
+        ```python
+        import sky130
 
-      import sky130
-
-      c = sky130.pcells.sky130_fd_pr__res_high_po_0p35()
-      c.plot()
+        c = sky130.pcells.sky130_fd_pr__res_high_po_0p35()
+        c.plot()
+        ```
     """
     c = gf.Component()
     W = res_width
@@ -632,13 +632,13 @@ def sky130_fd_pr__res_generic_nd(
         res_width: width of the resistor body (W) in um.
         res_length: length of the resistor body (L) in um.
 
-    .. plot::
-      :include-source:
+    Examples:
+        ```python
+        import sky130
 
-      import sky130
-
-      c = sky130.pcells.sky130_fd_pr__res_generic_nd()
-      c.plot()
+        c = sky130.pcells.sky130_fd_pr__res_generic_nd()
+        c.plot()
+        ```
     """
     c = gf.Component()
     W = res_width
