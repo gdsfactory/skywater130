@@ -128,13 +128,13 @@ def sky130_fd_pr__cap_mim_m3_1(
         cap_width: X-dimension of the MIM dielectric (capm) in um.
         cap_length: Y-dimension of the MIM dielectric (capm) in um.
 
-    .. plot::
-      :include-source:
+    Examples:
+        ```python
+        import sky130
 
-      import sky130
-
-      c = sky130.pcells.sky130_fd_pr__cap_mim_m3_1()
-      c.plot()
+        c = sky130.pcells.sky130_fd_pr__cap_mim_m3_1()
+        c.plot()
+        ```
     """
     c = gf.Component()
     W = cap_width
@@ -274,13 +274,13 @@ def sky130_fd_pr__cap_mim_m3_2(
         cap_width: X-dimension of the MIM dielectric (cap2m) in um.
         cap_length: Y-dimension of the MIM dielectric (cap2m) in um.
 
-    .. plot::
-      :include-source:
+    Examples:
+        ```python
+        import sky130
 
-      import sky130
-
-      c = sky130.pcells.sky130_fd_pr__cap_mim_m3_2()
-      c.plot()
+        c = sky130.pcells.sky130_fd_pr__cap_mim_m3_2()
+        c.plot()
+        ```
     """
     c = gf.Component()
     W = cap_width

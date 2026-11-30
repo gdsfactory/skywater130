@@ -37,13 +37,13 @@ def compile_components(pdk_directories=pdk_directories):
 def {cell_name}() -> gf.Component:
     \"\"\"Returns {cell_name} fixed cell.
 
-    .. plot::
-      :include-source:
+    Examples:
+        ```python
+        import sky130
 
-      import sky130
-
-      c = sky130.components.{cell_name}()
-      c.plot()
+        c = sky130.components.{cell_name}()
+        c.plot()
+        ```
     \"\"\"
     return import_gds(gdsdir / "{file_path}")
 """
