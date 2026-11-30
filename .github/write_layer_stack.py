@@ -33,6 +33,23 @@ MATERIAL_COLORS = {
     "air": "#E8F4FD",
     "nclad": "#FFF8DC",
     "nbox": "#FFF8DC",
+    # sky130 materials, coloured like the SkyWater metal stack figure
+    "metal": "#CCF2F2",
+    "psi": "#FFC0CB",
+    "n": "#FAFAC0",
+    "p": "#F8C88A",
+}
+
+# Contacts and vias share the metal material but are drawn grey in the
+# SkyWater figure, and li1 is drawn green.
+LAYER_COLORS = {
+    "licon1": "#C8C8C8",
+    "mcon": "#C8C8C8",
+    "via1": "#C8C8C8",
+    "via2": "#C8C8C8",
+    "via3": "#C8C8C8",
+    "via4": "#C8C8C8",
+    "li1": "#CCFFCC",
 }
 
 XS_MATERIAL_COLORS = {
@@ -45,10 +62,13 @@ XS_MATERIAL_COLORS = {
     "cu": "#D0A050",
     "tin": "#CD853F",
     "w": "#9E9E9E",
+    "metal": "#5BB8C0",
 }
 
 
-def _color_for_layer(material):
+def _color_for_layer(material, name=""):
+    if name in LAYER_COLORS:
+        return LAYER_COLORS[name]
     mat = (material or "").lower().strip()
     return MATERIAL_COLORS.get(mat, "#D0D0D0")
 
@@ -124,7 +144,7 @@ def _extract_layers(layer_stack):
                 "zmin": round(zmin, 4),
                 "zmax": round(zmin + thickness, 4),
                 "thickness": round(thickness, 4),
-                "color": _color_for_layer(material),
+                "color": _color_for_layer(material, name),
             }
         )
     layers.sort(key=lambda lyr: lyr["zmin"])
