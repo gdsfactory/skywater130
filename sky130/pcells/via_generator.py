@@ -25,13 +25,13 @@ def via_generator(
         via_enclosure: enclosure of the via.
         via_spacing: spacing between the vias.
 
-    .. plot::
-      :include-source:
+    Examples:
+        ```python
+        import sky130
 
-      import sky130
-
-      c = sky130.pcells.via_generator()
-      c.plot()
+        c = sky130.pcells.via_generator()
+        c.plot()
+        ```
     """
     c = gf.Component()
 
