@@ -150,4 +150,4 @@ with open(cells_md, "w") as f:
                 and p not in skip_settings
             ]
         )
-        f.write(f"::: sky130.components.{name}\n\n")
+        f.write(f"::: sky130.cells.{name}\n\n")
