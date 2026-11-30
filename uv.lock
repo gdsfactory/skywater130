@@ -1661,7 +1661,7 @@ wheels = [
 [[package]]
 name = "gflvs"
 version = "0.2.0"
-source = { git = "https://github.com/doplaydo/gflvs.git?branch=main#064ce055a10c4f6de314a983e4af71ef98cfc015" }
+source = { registry = "https://api.gdsfactory.com/api/portal/v1/packages/pypi/01660aaf-92f9-42a7-bd2d-0df7de79ce8b/simple" }
 dependencies = [
     { name = "deepdiff" },
     { name = "gdstk" },
@@ -1681,11 +1681,15 @@ dependencies = [
     { name = "shapely" },
     { name = "tqdm" },
 ]
+sdist = { url = "https://api.gdsfactory.com/api/portal/v1/packages/pypi/01660aaf-92f9-42a7-bd2d-0df7de79ce8b/files/gflvs/0.2.0/gflvs-0.2.0.tar.gz", hash = "sha256:0b4993e040d6a96bca9daf00786cb8facd7a4fa5845f0b1edc8d3a7f5f555d8f" }
+wheels = [
+    { url = "https://api.gdsfactory.com/api/portal/v1/packages/pypi/01660aaf-92f9-42a7-bd2d-0df7de79ce8b/files/gflvs/0.2.0/gflvs-0.2.0-py3-none-any.whl", hash = "sha256:0c978a625e8eb285a95ddc6fb44e53994428d36b320abd91438b2a3dab8473d3" },
+]
 
 [[package]]
 name = "gfpex"
-version = "0.3.0"
-source = { git = "https://github.com/doplaydo/gf-pex.git?branch=main#c9970dacdcf8acf5933bdab764bad6344d435a4d" }
+version = "0.3.1"
+source = { registry = "https://api.gdsfactory.com/api/portal/v1/packages/pypi/01660aaf-92f9-42a7-bd2d-0df7de79ce8b/simple" }
 dependencies = [
     { name = "deepdiff" },
     { name = "oxymorph" },
@@ -1699,6 +1703,10 @@ dependencies = [
     { name = "ruff" },
     { name = "rustworkx" },
     { name = "shapely" },
+]
+sdist = { url = "https://api.gdsfactory.com/api/portal/v1/packages/pypi/01660aaf-92f9-42a7-bd2d-0df7de79ce8b/files/gfpex/0.3.1/gfpex-0.3.1.tar.gz", hash = "sha256:7550aa73bf1ea629c7c299ae5e589b75d2cd29fec701ff29edb5713587ebc0fd" }
+wheels = [
+    { url = "https://api.gdsfactory.com/api/portal/v1/packages/pypi/01660aaf-92f9-42a7-bd2d-0df7de79ce8b/files/gfpex/0.3.1/gfpex-0.3.1-cp312-cp312-macosx_11_0_arm64.whl", hash = "sha256:963946ac0dbca3a6bf1c0d96865c1a61881ea562b77f138a0236f1b1ce4c31b5" },
 ]
 
 [[package]]
@@ -3787,7 +3795,11 @@ wheels = [
 [[package]]
 name = "oxymorph"
 version = "0.1.0"
-source = { git = "https://github.com/gdsfactory/oxymorph?branch=main#b169742d75a751e422af74323266bfca0eeff24e" }
+source = { registry = "https://api.gdsfactory.com/api/portal/v1/packages/pypi/01660aaf-92f9-42a7-bd2d-0df7de79ce8b/simple" }
+sdist = { url = "https://api.gdsfactory.com/api/portal/v1/packages/pypi/01660aaf-92f9-42a7-bd2d-0df7de79ce8b/files/oxymorph/0.1.0/oxymorph-0.1.0.tar.gz", hash = "sha256:b6d71cc3460af8a979514aaf394154b808e5f9c7eb71a8d1acd2503e5fca9b1b" }
+wheels = [
+    { url = "https://api.gdsfactory.com/api/portal/v1/packages/pypi/01660aaf-92f9-42a7-bd2d-0df7de79ce8b/files/oxymorph/0.1.0/oxymorph-0.1.0-cp39-abi3-macosx_11_0_arm64.whl", hash = "sha256:3f8c98a20255332efb199c788dcbcb44eb47bfc4a767e9f7ba7aa497c236cead" },
+]
 
 [[package]]
 name = "packaging"
@@ -5797,8 +5809,8 @@ requires-dist = [
     { name = "fabcheck", marker = "extra == 'tutorial'" },
     { name = "gdsfactory", specifier = "~=9.48.0" },
     { name = "gdsfactoryplus" },
-    { name = "gflvs", marker = "extra == 'lvs'", git = "https://github.com/doplaydo/gflvs.git?branch=main" },
-    { name = "gfpex", marker = "extra == 'tutorial'", git = "https://github.com/doplaydo/gf-pex.git?branch=main" },
+    { name = "gflvs", marker = "extra == 'lvs'", index = "https://api.gdsfactory.com/api/portal/v1/packages/pypi/01660aaf-92f9-42a7-bd2d-0df7de79ce8b/simple" },
+    { name = "gfpex", marker = "extra == 'tutorial'", index = "https://api.gdsfactory.com/api/portal/v1/packages/pypi/01660aaf-92f9-42a7-bd2d-0df7de79ce8b/simple" },
     { name = "jupyter", marker = "extra == 'docs'" },
     { name = "jupyter", marker = "extra == 'tutorial'" },
     { name = "kfnetlist", marker = "extra == 'lvs'", git = "https://github.com/gdsfactory/kfnetlist.git?rev=main" },
@@ -5809,7 +5821,7 @@ requires-dist = [
     { name = "mkdocstrings", extras = ["python"], marker = "extra == 'docs'", specifier = ">=0.27.0" },
     { name = "nbconvert", marker = "extra == 'docs'" },
     { name = "nbconvert", extras = ["webpdf"], marker = "extra == 'tutorial'" },
-    { name = "oxymorph", marker = "extra == 'tutorial'", git = "https://github.com/gdsfactory/oxymorph?branch=main" },
+    { name = "oxymorph", marker = "extra == 'tutorial'", index = "https://api.gdsfactory.com/api/portal/v1/packages/pypi/01660aaf-92f9-42a7-bd2d-0df7de79ce8b/simple" },
     { name = "pandas", marker = "extra == 'tutorial'" },
     { name = "pre-commit", marker = "extra == 'dev'" },
     { name = "pymoo", marker = "extra == 'lvs'", specifier = ">=0.6.0" },

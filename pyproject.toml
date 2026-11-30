@@ -210,10 +210,17 @@ showcontent = true
 # also covers CVE-2026-0994.
 override-dependencies = ["protobuf>=7.36", "kfnetlist>=0.4.1", "numpy>=2.5.1"]
 
+[[tool.uv.index]]
+# GDSFactory+ private registry. Credentials come from the environment:
+# UV_INDEX_GFP_PRIVATE_USERNAME=user, UV_INDEX_GFP_PRIVATE_PASSWORD=<GF+ API key>.
+name = "gfp-private"
+url = "https://api.gdsfactory.com/api/portal/v1/packages/pypi/01660aaf-92f9-42a7-bd2d-0df7de79ce8b/simple"
+explicit = true
+
 [tool.uv.sources]
-gflvs = { git = "https://github.com/doplaydo/gflvs.git", branch = "main" }
-gfpex = { git = "https://github.com/doplaydo/gf-pex.git", branch = "main" }
-oxymorph = { git = "https://github.com/gdsfactory/oxymorph", branch = "main" }
+gflvs = { index = "gfp-private" }
+gfpex = { index = "gfp-private" }
+oxymorph = { index = "gfp-private" }
 circulax = { git = "https://github.com/gdsfactory/circulax", branch = "development" }
 sky130 = { workspace = true }
 # rev (not branch) must match gflvs's own kfnetlist source, or uv sees two URLs
