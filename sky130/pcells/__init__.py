@@ -1,4 +1,5 @@
 from sky130.pcells.bjts import sky130_fd_pr__npn_05v5, sky130_fd_pr__pnp_05v5
+from sky130.pcells.bulk_tap import bulk_tap
 from sky130.pcells.capacitors import (
     sky130_fd_pr__cap_mim_m3_1,
     sky130_fd_pr__cap_mim_m3_2,
@@ -50,6 +51,7 @@ __all__ = [
     "bend_metal2",
     "bend_s_metal1",
     "bend_s_metal2",
+    "bulk_tap",
     "contact_array",
     "licon_array",
     "mcon_array",

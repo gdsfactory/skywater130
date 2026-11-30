@@ -44,6 +44,8 @@ docs = [
   "zensical>=0.0.40,<0.2.0"
 ]
 lvs = ["gflvs", "kfnetlist", "pymoo>=0.6.0"]  # pymoo: gflvs imports it but only lists it as a dev dep
+# inverter design tutorial (notebooks/inverter_design_tutorial.ipynb): schematic, simulation, DRC, LVS, PEX
+tutorial = ["sky130[lvs]", "oxymorph", "gfpex", "circulax", "kweb", "starlette<1", "fabcheck", "vacask-bin", "pandas", "matplotlib", "jupyter", "nbconvert[webpdf]"]
 
 [tool.codespell]
 ignore-words-list = "ba,donot,fpr,nd,ro,schem,te"
@@ -209,6 +211,10 @@ showcontent = true
 override-dependencies = ["protobuf>=7.36", "kfnetlist>=0.4.1", "numpy>=2.5.1"]
 
 [tool.uv.sources]
-gflvs = { git = "https://github.com/doplaydo/gflvs.git", branch = "dev" }
+gflvs = { git = "https://github.com/doplaydo/gflvs.git", branch = "main" }
+gfpex = { git = "https://github.com/doplaydo/gf-pex.git", branch = "main" }
+oxymorph = { git = "https://github.com/gdsfactory/oxymorph", branch = "main" }
+circulax = { git = "https://github.com/gdsfactory/circulax", branch = "development" }
+sky130 = { workspace = true }
 # rev (not branch) must match gflvs's own kfnetlist source, or uv sees two URLs
 kfnetlist = { git = "https://github.com/gdsfactory/kfnetlist.git", rev = "main" }
