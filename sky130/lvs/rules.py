@@ -78,10 +78,15 @@ def grow(x: Region, d: float) -> LayerOperation:
     )
 
 
-def pin(name: str, x: Region) -> DeviceTerminalTemplate:
-    """Return a PIN terminal template."""
+def pin(
+    name: str, x: Region, contact_landing_layer: str = ""
+) -> DeviceTerminalTemplate:
+    """Return a PIN terminal template; contact_landing_layer names the PEX rules' layer its contacts land on."""
     return DeviceTerminalTemplate(
-        terminal_name=name, terminal_type=PIN, layer_composed_op=op(x)
+        terminal_name=name,
+        terminal_type=PIN,
+        layer_composed_op=op(x),
+        contact_landing_layer=contact_landing_layer,
     )
 
 
@@ -241,6 +246,11 @@ def mos(
     for layer in exclude:
         gate = gate - layer
     near_gate = grow(gate, MOS_REACH)
+
+    # PEX prices a licon by the implant under it (sky130/pex/rules.py contacts)
+    def landing_layer(implant_layer: LayerRef) -> str:
+        return "nsdm" if implant_layer == NSDM else "psdm"
+
     return tpl(
         name,
         [
@@ -250,13 +260,18 @@ def mos(
             pin(
                 "DRAIN/SOURCE",
                 LI1 & grow(((DIFF & implant & near_gate) - POLY) & LICON1, LICON_MERGE),
+                landing_layer(implant),
             ),
             # li1 on this gate's own poly contacts: not an S/D strap over a poly edge, not a
             # neighbouring gate's contact
-            pin("GATE", LI1 & POLY & LICON1 & grow(gate, GATE_REACH)),
+            pin("GATE", LI1 & POLY & LICON1 & grow(gate, GATE_REACH), "poly"),
             # TODO(gflvs): no shared body net: taps can't be traced through well/substrate, so each
             # tap ring is its own net and a MOS without a local tap has no b (std cells)
-            pin("BODY", LI1 & TAP & body_implant & near_gate),
+            pin(
+                "BODY",
+                LI1 & TAP & body_implant & near_gate,
+                landing_layer(body_implant),
+            ),
         ],
         # l per finger on the gate; w on this transistor's same-implant diffusion and nf on the poly
         # (one finger+pad polygon per finger), which also tie the li1 S/D and gate contacts into one
