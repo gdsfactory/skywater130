@@ -177,8 +177,7 @@ def mos(
     source_drain = (DIFF & implant & near_gate) - POLY
 
     # PEX prices a licon by the implant under it (sky130/pex/rules.py contacts)
-    def landing_layer(implant_layer: LayerRef) -> str:
-        return "nsdm" if implant_layer == NSDM else "psdm"
+    landing, body_landing = ("nsdm", "psdm") if implant == NSDM else ("psdm", "nsdm")
 
     return mosfet(
         name,
@@ -190,7 +189,7 @@ def mos(
             on_routing_layer(
                 LI1 & grow(source_drain & LICON1, LICON_MERGE), source_drain
             ),
-            landing_layer(implant),
+            landing,
         ),
         # li1 on this gate's own poly contacts: not an S/D strap over a poly edge, not a
         # neighbouring gate's contact
@@ -200,7 +199,7 @@ def mos(
         electrical_pin(
             "BODY",
             LI1 & TAP & body_implant & near_gate,
-            landing_layer(body_implant),
+            body_landing,
         ),
         reach_um=MOS_REACH,
         # sky130's SPICE w is per finger
