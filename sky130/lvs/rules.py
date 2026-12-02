@@ -175,6 +175,7 @@ def mos(
     # the S/D diffusion beside the gate: its facing edges give W, their gap L; the implant keeps the
     # other-type diffusion of dense cells out
     source_drain = (DIFF & implant & near_gate) - POLY
+    contacted_li1 = LI1 & grow(source_drain & LICON1, LICON_MERGE)
 
     # PEX prices a licon by the implant under it (sky130/pex/rules.py contacts)
     landing, body_landing = ("nsdm", "psdm") if implant == NSDM else ("psdm", "nsdm")
@@ -186,10 +187,10 @@ def mos(
         # keyed on li1 over the S/D contacts, the layer its routes land on
         electrical_pin(
             "DRAIN/SOURCE",
-            on_routing_layer(
-                LI1 & grow(source_drain & LICON1, LICON_MERGE), source_drain
-            ),
+            on_routing_layer(contacted_li1, source_drain),
             landing,
+            # only li1 on the S/D contacts connects: li1 crossing uncontacted diffusion is not a terminal
+            bound_through=contacted_li1,
         ),
         # li1 on this gate's own poly contacts: not an S/D strap over a poly edge, not a
         # neighbouring gate's contact

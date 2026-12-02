@@ -305,3 +305,55 @@ def test_default_config_extracts_the_tutorial_transistors(
     )
     (template,) = [t for t in config.device_templates if t.device_name == device]
     assert template.properties["lvs_equivalent_terminals"] == "drain,source"
+
+
+def test_neighbouring_transistors_extract_as_two_devices(tmp_path) -> None:
+    """Two transistors 0.4 um apart extract as two devices: their reach never merges them."""
+    import gdsfactory as gf
+
+    top = gf.Component()
+    first = top.add_ref(
+        pcells.sky130_fd_pr__nfet_01v8(gate_width=0.42, gate_length=0.15)
+    )
+    second = top.add_ref(
+        pcells.sky130_fd_pr__nfet_01v8(gate_width=0.42, gate_length=0.15)
+    )
+    second.dmovex(first.dxsize + 0.4)
+    library = gdstk.read_gds(top.write_gds(tmp_path / "two.gds"))
+    (cell,) = [c for c in library.top_level() if c.name != "$$$CONTEXT_INFO$$$"]
+    cell.flatten()
+    config = rules.DEFAULT_LVS_CONFIG
+    results = ElectricalDeviceExtractionPolicy().execute(
+        cell, config.device_templates, config.electrical_device_extraction_config
+    )
+    class_names = [r.unwrap().class_name for r in results if r.is_ok()]
+    assert class_names.count("sky130_fd_pr__nfet_01v8") == 2, class_names
+
+
+def test_source_drain_binds_only_through_li1_on_its_contacts(tmp_path: Path) -> None:
+    """S/D is measured on the diffusion, but its shapes (what routes bind to) are li1 over its contacts, so li1
+    crossing an uncontacted diffusion never joins it."""
+    from shapely.geometry import Polygon as ShapelyPolygon
+    from shapely.ops import unary_union
+
+    PDK.activate()
+    component = pcells.sky130_fd_pr__nfet_01v8(gate_width=0.42, gate_length=0.15)
+    gds = component.write_gds(tmp_path / "nfet.gds")
+    (top,) = [
+        c
+        for c in gdstk.read_gds(str(gds)).cells
+        if isinstance(c, gdstk.Cell) and c.name == component.name
+    ]
+    li1 = unary_union(
+        [ShapelyPolygon(p.points) for p in top.get_polygons(layer=67, datatype=20)]
+    ).buffer(1e-3)
+    config = rules.DEFAULT_LVS_CONFIG
+    results = ElectricalDeviceExtractionPolicy().execute(
+        top, config.device_templates, config.electrical_device_extraction_config
+    )
+    (device,) = [r.ok_value for r in results if isinstance(r, Ok)]
+    for terminal in device.terminals:
+        if terminal.name in ("DRAIN", "SOURCE"):
+            for shape in terminal.shapes:
+                points = [(p.x / 1000, p.y / 1000) for p in shape.polygon.points]
+                assert li1.contains(ShapelyPolygon(points)), terminal.name
