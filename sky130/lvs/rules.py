@@ -103,10 +103,9 @@ def tpl(
     terms: Sequence[DeviceTerminalTemplate],
     params: Sequence[DeviceParameterTemplate] = (),
 ) -> DeviceTemplate:
-    """Return a device template whose class name is its device name."""
+    """Return a device template named once: its SPICE model, which is also its pcell name."""
     return DeviceTemplate(
         device_name=name,
-        device_class_name=name,
         device_terminal_template=list(terms),
         device_parameter_template=list(params),
     )
