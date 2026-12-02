@@ -38,7 +38,7 @@ from gflvs import (
     resistor,
     template_layers,
 )
-from gflvs.gflvs_schema import DeviceTemplate, LayerOperation, LayerRef, LvsRunMode
+from gflvs.gflvs_schema import ComputedLayer, DeviceTemplate, LayerRef, LvsRunMode
 
 from sky130.layers import LAYER
 
@@ -59,7 +59,7 @@ PARAMETER_RELATIVE_TOLERANCE = 1e-3  # relative tolerance for parameter comparis
 
 # ── Helpers ─────────────────────────────────────────────────────────
 LayerKey = tuple[int, int]
-Region = LayerRef | LayerOperation
+Region = LayerRef | ComputedLayer
 
 
 # ── Layers ──────────────────────────────────────────────────────────
@@ -418,7 +418,7 @@ def build_lvs_config() -> LvsConfig:
             if ENABLE_ELECTRICAL_TRACING
             else frozenset(),
             passthrough_device_class_names=PASSTHROUGH_DEVICE_CLASS_NAMES,
-            conducting_layer_operations=CONDUCTING_LAYER_OPERATIONS,
+            conducting_computed_layers=CONDUCTING_LAYER_OPERATIONS,
         ),
         electrical_device_extraction_config=ElectricalDeviceExtractionConfig(
             galvanic_drawing_layers=template_layers(templates),

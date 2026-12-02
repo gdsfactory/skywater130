@@ -59,7 +59,7 @@ def test_terminals_use_markers() -> None:
         for t in rules.DEVICE_TEMPLATES
         if t.device_name not in rules.NO_MARKER_TEMPLATES
         for term in t.device_terminal_template
-        if not set(operation_layers(term.layer_composed_op)) & rules.MARKER_LAYERS
+        if not set(operation_layers(term.computed_layer)) & rules.MARKER_LAYERS
     ]
     assert not missing
 
