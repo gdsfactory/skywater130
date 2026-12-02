@@ -11,7 +11,10 @@ import pytest
 gflvs = pytest.importorskip("gflvs")
 
 import gdstk  # noqa: E402  (ships with gflvs)
-from gflvs.gflvs_refactor import ElectricalDeviceExtractionPolicy  # noqa: E402
+from gflvs.gflvs_refactor import (  # noqa: E402
+    ElectricalDeviceExtractionPolicy,
+    operation_layers,
+)
 from gflvs.gflvs_schema import LvsRunMode  # noqa: E402
 from result import Err, Ok  # noqa: E402
 
@@ -46,9 +49,7 @@ def test_connectivity_symmetric() -> None:
 
 def test_template_layers_in_pdk() -> None:
     pdk_layers = {(layer.layer, layer.datatype) for layer in LAYER}  # type: ignore[attr-defined]  # aenum LayerMap
-    used = rules._template_layers(rules.DEVICE_TEMPLATES) | set(
-        rules.LAYER_CONNECTIVITY
-    )
+    used = gflvs.template_layers(rules.DEVICE_TEMPLATES) | set(rules.LAYER_CONNECTIVITY)
     assert used <= pdk_layers
 
 
@@ -58,7 +59,7 @@ def test_terminals_use_markers() -> None:
         for t in rules.DEVICE_TEMPLATES
         if t.device_name not in rules.NO_MARKER_TEMPLATES
         for term in t.device_terminal_template
-        if not rules._leaf_layers(term.layer_composed_op) & rules.MARKER_LAYERS
+        if not set(operation_layers(term.layer_composed_op)) & rules.MARKER_LAYERS
     ]
     assert not missing
 
@@ -173,7 +174,8 @@ def test_pcell_extracts(
     assert [d.class_name for d in devices] == [device]
     (extracted,) = devices
     assert len(extracted.terminals) == n_terminals
-    values = {p.name: p.value for p in extracted.parameters}
+    # "reach" only groups a device's pieces; it is never compared
+    values = {p.name: p.value for p in extracted.parameters if p.name != "reach"}
     assert values == pytest.approx(params, rel=1e-3)
     # terminal names are the PCell's logical pins, its port names where it registers none
     pins = {p.name for p in component.pins} or {p.name for p in component.ports}
@@ -250,12 +252,12 @@ def test_hd_inv_1_matches_klayout() -> None:
         d.class_name: d for d in _extract(LVS_GDS / "sky130_fd_sc_hd__inv_1.gds")
     }
     n, p = devices["sky130_fd_pr__nfet_01v8"], devices["sky130_fd_pr__pfet_01v8_hvt"]
-    assert {x.name: x.value for x in n.parameters} == pytest.approx(
-        dict(l=0.15, w=0.65, nf=1)
-    )
-    assert {x.name: x.value for x in p.parameters} == pytest.approx(
-        dict(l=0.15, w=1.0, nf=1)
-    )
+    assert {
+        x.name: x.value for x in n.parameters if x.name != "reach"
+    } == pytest.approx(dict(l=0.15, w=0.65, nf=1))
+    assert {
+        x.name: x.value for x in p.parameters if x.name != "reach"
+    } == pytest.approx(dict(l=0.15, w=1.0, nf=1))
     n_nets, p_nets = _nets(n), _nets(p)
     assert n_nets["GATE"] == p_nets["GATE"]  # A
     n_sd = {n_nets["DRAIN"], n_nets["SOURCE"]}
@@ -271,3 +273,35 @@ def test_deck_npn_terminals_distinct() -> None:
     nets = _nets(npn)
     assert sorted(nets) == ["BASE", "COLLECTOR", "EMITTER"]
     assert len(set(nets.values())) == 3
+
+
+@pytest.mark.parametrize(
+    ("device", "width"),
+    [("sky130_fd_pr__nfet_01v8", 0.42), ("sky130_fd_pr__pfet_01v8", 0.84)],
+)
+def test_default_config_extracts_the_tutorial_transistors(
+    device: str, width: float, tmp_path: Path
+) -> None:
+    """The tutorial's transistor, with its guard-ring body tap, extracts with the default config as one
+    4-terminal device with w, l, nf and equivalent drain and source."""
+    PDK.activate()
+    component = getattr(pcells, device)(gate_width=width, gate_length=0.15)
+    gds = component.write_gds(tmp_path / "transistor.gds")
+    (top,) = [
+        c
+        for c in gdstk.read_gds(str(gds)).cells
+        if isinstance(c, gdstk.Cell) and c.name == component.name
+    ]
+    config = rules.DEFAULT_LVS_CONFIG
+    results = ElectricalDeviceExtractionPolicy().execute(
+        top, config.device_templates, config.electrical_device_extraction_config
+    )
+    (extracted,) = [r.ok_value for r in results if isinstance(r, Ok)]
+    assert extracted.class_name == device
+    assert {t.name for t in extracted.terminals} == {"DRAIN", "SOURCE", "GATE", "BODY"}
+    sizes = {p.name: p.value for p in extracted.parameters}
+    assert {name: sizes[name] for name in ("w", "l", "nf")} == pytest.approx(
+        {"w": width, "l": 0.15, "nf": 1}, rel=1e-3
+    )
+    (template,) = [t for t in config.device_templates if t.device_name == device]
+    assert template.properties["lvs_equivalent_terminals"] == "drain,source"

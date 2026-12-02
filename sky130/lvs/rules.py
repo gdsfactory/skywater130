@@ -20,22 +20,25 @@ flat: the BJT PCells call `c.flatten()` for this reason.
 
 from __future__ import annotations
 
-from collections import defaultdict
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Sequence
 
-import gdstk
-from gflvs import ElectricalDeviceExtractionConfig, LvsConfig, NetlistTracerConfig
-from gflvs.gflvs_schema import (
-    DeviceParameterTemplate,
-    DeviceTemplate,
-    DeviceTerminalTemplate,
-    DeviceTerminalType,
-    LayerGds,
-    LayerOffsetOperation,
-    LayerOperation,
-    LayerRef,
-    LvsRunMode,
+from gflvs import (
+    ElectricalDeviceExtractionConfig,
+    LvsConfig,
+    NetlistTracerConfig,
+    bjt,
+    capacitor,
+    diode,
+    electrical_pin,
+    grow,
+    layer,
+    layer_connectivity,
+    mosfet,
+    on_routing_layer,
+    resistor,
+    template_layers,
 )
+from gflvs.gflvs_schema import DeviceTemplate, LayerOperation, LayerRef, LvsRunMode
 
 from sky130.layers import LAYER
 
@@ -55,133 +58,49 @@ VERBOSE = False  # True → LvsConfig.verbose=1
 PARAMETER_RELATIVE_TOLERANCE = 1e-3  # relative tolerance for parameter comparison
 
 # ── Helpers ─────────────────────────────────────────────────────────
-# ponytail: duplicated per PDK repo; move to gflvs when it ships helpers
 LayerKey = tuple[int, int]
-PIN = DeviceTerminalType.DEVICE_TERMINAL_TYPE_PIN
 Region = LayerRef | LayerOperation
-
-
-def L(layer: tuple[int, int]) -> LayerRef:
-    """Return a LayerRef for a PDK layer."""
-    return LayerRef(layer=LayerGds(layer=int(layer[0]), datatype=int(layer[1])))
-
-
-def op(x: Region) -> LayerOperation:
-    """Wrap a LayerRef as a LayerOperation."""
-    return x if isinstance(x, LayerOperation) else LayerOperation(layer_ref_left=x)
-
-
-def grow(x: Region, d: float) -> LayerOperation:
-    """Grow a region isotropically by d um (the evaluator reads offset_x only)."""
-    return LayerOperation(
-        layer_op_left=op(x), offset_op=LayerOffsetOperation(offset_x=d, offset_y=d)
-    )
-
-
-def pin(
-    name: str, x: Region, contact_landing_layer: str = ""
-) -> DeviceTerminalTemplate:
-    """Return a PIN terminal template; contact_landing_layer names the PEX rules' layer its contacts land on."""
-    return DeviceTerminalTemplate(
-        terminal_name=name,
-        terminal_type=PIN,
-        layer_composed_op=op(x),
-        contact_landing_layer=contact_landing_layer,
-    )
-
-
-def par(name: str, x: Region, extractor: str | None = None) -> DeviceParameterTemplate:
-    """Return a parameter template; extractor is "length" | "width" | "count" or None (custom)."""
-    p = DeviceParameterTemplate(name=name, layer_composed_op=op(x))
-    if extractor:
-        p.properties["extractor"] = extractor
-    return p
-
-
-def tpl(
-    name: str,
-    terms: Sequence[DeviceTerminalTemplate],
-    params: Sequence[DeviceParameterTemplate] = (),
-) -> DeviceTemplate:
-    """Return a device template named once: its SPICE model, which is also its pcell name."""
-    return DeviceTemplate(
-        device_name=name,
-        device_terminal_template=list(terms),
-        device_parameter_template=list(params),
-    )
-
-
-def bbox_x(polygons: list[gdstk.Polygon]) -> float:
-    """Return the bounding-box width of the polygons, nan if none."""
-    xs = [x for p in polygons for x, _ in p.points]
-    return float(max(xs) - min(xs)) if xs else float("nan")
-
-
-def bbox_y(polygons: list[gdstk.Polygon]) -> float:
-    """Return the bounding-box height of the polygons, nan if none."""
-    ys = [y for p in polygons for _, y in p.points]
-    return float(max(ys) - min(ys)) if ys else float("nan")
-
-
-def _leaf_layers(operation: LayerOperation) -> set[LayerKey]:
-    """Return every layer an operation reads."""
-    layers: set[LayerKey] = set()
-    for side in ("left", "right"):
-        field = operation.WhichOneof(f"layer_{side}")
-        if field == f"layer_ref_{side}":
-            ref = getattr(operation, field).layer
-            layers.add((ref.layer, ref.datatype))
-        elif field:
-            layers |= _leaf_layers(getattr(operation, field))
-    return layers
-
-
-def _template_layers(templates: Iterable[DeviceTemplate]) -> frozenset[LayerKey]:
-    """Return every layer the templates read, implants and markers included."""
-    return frozenset(
-        layer
-        for t in templates
-        for x in (*t.device_terminal_template, *t.device_parameter_template)
-        for layer in _leaf_layers(x.layer_composed_op)
-    )
-
-
-def connectivity(
-    chains: Iterable[tuple[tuple[int, int], tuple[int, int], tuple[int, int]]],
-) -> dict[LayerKey, list[LayerKey]]:
-    """Turn [(a, via, b)] chains into symmetric NetlistTracerConfig.layer_connectivity."""
-    c: defaultdict[LayerKey, list[LayerKey]] = defaultdict(list)
-    for chain in chains:
-        a, v, b = ((int(x[0]), int(x[1])) for x in chain)
-        for x, y in ((a, v), (v, a), (v, b), (b, v)):
-            if y not in c[x]:
-                c[x].append(y)
-    return dict(c)
 
 
 # ── Layers ──────────────────────────────────────────────────────────
 NWELL, DIFF, TAP, POLY = (
-    L(LAYER.nwelldrawing),
-    L(LAYER.diffdrawing),
-    L(LAYER.tapdrawing),
-    L(LAYER.polydrawing),
+    layer(LAYER.nwelldrawing),
+    layer(LAYER.diffdrawing),
+    layer(LAYER.tapdrawing),
+    layer(LAYER.polydrawing),
 )
-DIFFRES, POLYRES = L(LAYER.diffres), L(LAYER.polyres)
-LICON1, LI1, MET1 = L(LAYER.licon1drawing), L(LAYER.li1drawing), L(LAYER.met1drawing)
-MET3, MET4, MET5 = L(LAYER.met3drawing), L(LAYER.met4drawing), L(LAYER.met5drawing)
-CAPM, CAP2M = L(LAYER.capm), L(LAYER.cap2m)
-NSDM, PSDM, LVTN = L(LAYER.nsdmdrawing), L(LAYER.psdmdrawing), L(LAYER.lvtndrawing)
-HVTP, HVI, RPM = L(LAYER.hvtpdrawing), L(LAYER.hvidrawing), L(LAYER.rpmdrawing)
+DIFFRES, POLYRES = layer(LAYER.diffres), layer(LAYER.polyres)
+LICON1, LI1, MET1 = (
+    layer(LAYER.licon1drawing),
+    layer(LAYER.li1drawing),
+    layer(LAYER.met1drawing),
+)
+MET3, MET4, MET5 = (
+    layer(LAYER.met3drawing),
+    layer(LAYER.met4drawing),
+    layer(LAYER.met5drawing),
+)
+CAPM, CAP2M = layer(LAYER.capm), layer(LAYER.cap2m)
+NSDM, PSDM, LVTN = (
+    layer(LAYER.nsdmdrawing),
+    layer(LAYER.psdmdrawing),
+    layer(LAYER.lvtndrawing),
+)
+HVTP, HVI, RPM = (
+    layer(LAYER.hvtpdrawing),
+    layer(LAYER.hvidrawing),
+    layer(LAYER.rpmdrawing),
+)
 AREAID_ESD, AREAID_DIODE, AREAID_NATIVE = (
-    L(LAYER.areaidesd),
-    L(LAYER.areaiddiode),
-    L(LAYER.areaidlvNative),
+    layer(LAYER.areaidesd),
+    layer(LAYER.areaiddiode),
+    layer(LAYER.areaidlvNative),
 )
-NPN, PNP = L(LAYER.npndrawing), L(LAYER.pnpdrawing)
+NPN, PNP = layer(LAYER.npndrawing), layer(LAYER.pnpdrawing)
 
 MARKER_LAYERS: frozenset[LayerKey] = frozenset(
-    (layer[0], layer[1])
-    for layer in (
+    (marker[0], marker[1])
+    for marker in (
         LAYER.areaidesd,
         LAYER.areaiddiode,
         LAYER.areaidlvNative,
@@ -202,28 +121,36 @@ GATE_REACH = 0.35
 # grows S/D licons into one piece per strap (licon gap <= 0.19; other-net li1 >= 0.17 away)
 LICON_MERGE = 0.12
 RES_REACH = 2.5  # farthest met1 head point from the resistor body (max seen 2.13)
-RES_LINK = 0.1  # met1 heads start up to 0.025 from the body: the grown "l" region bridges that gap
+RES_LINK = 0.1  # head strip: the conductor this far past the body; met1 heads start up to 0.025 from it
 CAP_REACH = 3.5  # farthest bottom-plate metal from the dielectric (max seen 3.09, m3_2)
 DIODE_REACH = (
     0.8  # guard-ring tap distance from the diode diffusion (seen 0.51 PCell, 0.34 deck)
 )
 
-LAYER_CONNECTIVITY: dict[LayerKey, list[LayerKey]] = connectivity(
+LAYER_CONNECTIVITY: dict[LayerKey, list[LayerKey]] = layer_connectivity(
     [
-        # poly-licon1 not traced: poly is the gate and resistor body, tracing it shorts resistor heads
-        (LAYER.licon1, LAYER.li1, LAYER.mcon),
+        # poly conducts outside resistor bodies only (CONDUCTING_LAYER_OPERATIONS), so a gate joins its
+        # neighbours through poly and a poly resistor's heads stay apart
+        (LAYER.poly, LAYER.licon1, LAYER.li1, LAYER.mcon),
         # added mcon-met1: the PDK chain stops at mcon, cutting li1 off from met1
         (LAYER.li1, LAYER.mcon, LAYER.met1),
         (LAYER.met1, LAYER.via, LAYER.met2),
         (LAYER.met2, LAYER.via2, LAYER.met3),
-        # TODO(https://github.com/gdsfactory/skywater130/issues/296): via3 inside capm (via4 inside cap2m) shorts the MIM plates here;
-        # TODO(gflvs): needs layer-op connectivity (via3 - capm) to express the deck's rule (doplaydo/gflvs#136)
+        # via3 inside capm and via4 inside cap2m conduct only outside the MIM (CONDUCTING_LAYER_OPERATIONS),
+        # so they don't short its plates
         (LAYER.met3, LAYER.via3, LAYER.met4),
         (LAYER.met4, LAYER.via4, LAYER.met5),
         # well/implant pairs (nwell-dnwell/nsdm, pwell/hvtp-pwbm, hvi/ldntm/hvntm-poly) dropped:
         # not conductors, and hvi-poly would merge every gate under HVI
     ]
 )
+
+# a traced layer that is also a device body conducts only outside that body, as the deck's derived layers
+CONDUCTING_LAYER_OPERATIONS = {
+    (LAYER.poly[0], LAYER.poly[1]): POLY - POLYRES,
+    (LAYER.via3[0], LAYER.via3[1]): layer(LAYER.via3) - CAPM,
+    (LAYER.via4[0], LAYER.via4[1]): layer(LAYER.via4) - CAP2M,
+}
 
 # ── Templates ───────────────────────────────────────────────────────
 # Leaf PCells are not traced inside, and gflvs binds a terminal only to parent nets on its leftmost
@@ -240,48 +167,44 @@ def mos(
 ) -> DeviceTemplate:
     """MOSFET: gate = poly & diff & implant, S/D and body tap bound to the gate by MOS_REACH."""
     gate = POLY & DIFF & implant
-    for layer in require:
-        gate = gate & layer
-    for layer in exclude:
-        gate = gate - layer
+    for required in require:
+        gate = gate & required
+    for excluded in exclude:
+        gate = gate - excluded
     near_gate = grow(gate, MOS_REACH)
+    # the S/D diffusion beside the gate: its facing edges give W, their gap L; the implant keeps the
+    # other-type diffusion of dense cells out
+    source_drain = (DIFF & implant & near_gate) - POLY
 
     # PEX prices a licon by the implant under it (sky130/pex/rules.py contacts)
     def landing_layer(implant_layer: LayerRef) -> str:
         return "nsdm" if implant_layer == NSDM else "psdm"
 
-    return tpl(
+    return mosfet(
         name,
-        [
-            # nets ordered by x: leftmost is the drain (the DRAIN port), matching the D0/S1/D2... labels.
-            # Only li1 on S/D contacts counts (li1 crossing uncontacted diffusion is not a terminal),
-            # and the implant keeps the other-type diffusion of dense cells out.
-            pin(
-                "DRAIN/SOURCE",
-                LI1 & grow(((DIFF & implant & near_gate) - POLY) & LICON1, LICON_MERGE),
-                landing_layer(implant),
+        gate,
+        # nets ordered by x: leftmost is the drain (the DRAIN port), matching the D0/S1/D2... labels.
+        # keyed on li1 over the S/D contacts, the layer its routes land on
+        electrical_pin(
+            "DRAIN/SOURCE",
+            on_routing_layer(
+                LI1 & grow(source_drain & LICON1, LICON_MERGE), source_drain
             ),
-            # li1 on this gate's own poly contacts: not an S/D strap over a poly edge, not a
-            # neighbouring gate's contact
-            pin("GATE", LI1 & POLY & LICON1 & grow(gate, GATE_REACH), "poly"),
-            # TODO(gflvs): no shared body net: taps can't be traced through well/substrate, so each
-            # tap ring is its own net and a MOS without a local tap has no b (std cells)
-            pin(
-                "BODY",
-                LI1 & TAP & body_implant & near_gate,
-                landing_layer(body_implant),
-            ),
-        ],
-        # l per finger on the gate; w on this transistor's same-implant diffusion and nf on the poly
-        # (one finger+pad polygon per finger), which also tie the li1 S/D and gate contacts into one
-        # device when there is no guard ring.
-        # ponytail: w is the diffusion height, wrong if fingers of different W share a diffusion
-        # within MOS_REACH; switch to the gate once gflvs can group devices without it
-        [
-            par("l", gate),
-            par("w", DIFF & implant & near_gate),
-            par("nf", POLY & near_gate, "count"),
-        ],
+            landing_layer(implant),
+        ),
+        # li1 on this gate's own poly contacts: not an S/D strap over a poly edge, not a
+        # neighbouring gate's contact
+        electrical_pin("GATE", LI1 & POLY & LICON1 & grow(gate, GATE_REACH), "poly"),
+        # TODO(gflvs): no shared body net: taps can't be traced through well/substrate, so each
+        # tap ring is its own net and a MOS without a local tap has no b (std cells)
+        electrical_pin(
+            "BODY",
+            LI1 & TAP & body_implant & near_gate,
+            landing_layer(body_implant),
+        ),
+        reach_um=MOS_REACH,
+        # sky130's SPICE w is per finger
+        sizes=(("w", "width"), ("l", "length"), ("nf", "count")),
     )
 
 
@@ -292,17 +215,21 @@ def res(
     require: Sequence[LayerRef] = (),
     exclude: Sequence[LayerRef] = (),
 ) -> DeviceTemplate:
-    """Resistor: body = conductor & marker, terminals are the met1 heads within RES_REACH."""
+    """Resistor: body = conductor & marker; its heads are the conductor just past the body, keyed on their met1."""
     body = conductor & marker
-    for layer in require:
-        body = body & layer
-    for layer in exclude:
-        body = body - layer
-    return tpl(
+    for required in require:
+        body = body & required
+    for excluded in exclude:
+        body = body - excluded
+    # head strips abut the body, so their facing edges give w and their gap l
+    head_strips = (conductor & grow(body, RES_LINK)) - body
+    return resistor(
         name,
+        body,
         # lower head first: MINUS sits at -y, PLUS at +y in every resistor pcell
-        [pin("MINUS/PLUS", MET1 & grow(body, RES_REACH))],
-        [par("l", conductor & grow(body, RES_LINK)), par("w", body)],
+        electrical_pin(
+            "MINUS/PLUS", on_routing_layer(MET1 & grow(body, RES_REACH), head_strips)
+        ),
     )
 
 
@@ -310,36 +237,34 @@ def cap(
     name: str, dielectric: LayerRef, bottom: LayerRef, top: LayerRef
 ) -> DeviceTemplate:
     """MIM cap: TOP = top plate over the dielectric, BOTTOM = bottom plate near it."""
-    return tpl(
+    return capacitor(
         name,
-        [
-            pin("TOP", top & dielectric),
-            pin("BOTTOM", bottom & grow(dielectric, CAP_REACH)),
-        ],
-        [par("w", dielectric), par("l", dielectric)],
+        dielectric,
+        electrical_pin("TOP", top & dielectric),
+        electrical_pin("BOTTOM", bottom & grow(dielectric, CAP_REACH)),
     )
 
 
-def diode(
+def junction_diode(
     name: str,
     implant: LayerRef,
     ring_implant: LayerRef,
     terminal: str,
     ring_terminal: str,
 ) -> DeviceTemplate:
-    """Diode: junction = diff & areaiddiode & implant, ring tap bound by DIODE_REACH.
-
-    w/l read the junction grown by DIODE_REACH (the extractors subtract it): that region overlaps
-    the ring-tap li1 pieces, so an open ring (separate li1 sides, as in the deck) stays one device.
-    """
+    """Diode: junction = diff & areaiddiode & implant, w/l its extent; the ring tap is bound by DIODE_REACH,
+    whose reach region overlaps the ring-tap li1 pieces, so an open ring (separate li1 sides, as in the deck)
+    stays one device."""
     junction = DIFF & AREAID_DIODE & implant
-    return tpl(
+    return diode(
         name,
-        [
-            pin(terminal, MET1 & junction),
-            pin(ring_terminal, LI1 & TAP & ring_implant & grow(junction, DIODE_REACH)),
-        ],
-        [par("w", grow(junction, DIODE_REACH)), par("l", grow(junction, DIODE_REACH))],
+        junction,
+        electrical_pin(terminal, MET1 & junction),
+        electrical_pin(
+            ring_terminal, LI1 & TAP & ring_implant & grow(junction, DIODE_REACH)
+        ),
+        reach_um=DIODE_REACH,
+        sizes=(("w", "bounding_box_width"), ("l", "bounding_box_length")),
     )
 
 
@@ -402,10 +327,10 @@ CAPACITOR_TEMPLATES = [
     cap("sky130_fd_pr__cap_mim_m3_2", CAP2M, MET4, MET5),  # CONFIDENCE: MEDIUM
 ]
 DIODE_TEMPLATES = [
-    diode(
+    junction_diode(
         "sky130_fd_pr__diode_pw2nd_05v5", NSDM, PSDM, "CATHODE", "ANODE"
     ),  # CONFIDENCE: MEDIUM
-    diode(
+    junction_diode(
         "sky130_fd_pr__diode_pd2nw_05v5", PSDM, NSDM, "ANODE", "CATHODE"
     ),  # CONFIDENCE: MEDIUM
 ]
@@ -414,25 +339,21 @@ BJT_TEMPLATES = [
     # CONFIDENCE: LOW
     # TODO(https://github.com/gdsfactory/skywater130/issues/296): npn collector li1 is merged with the base ring and has no tap, so the
     # PCell's npn extracts no COLLECTOR
-    tpl(
+    bjt(
         "sky130_fd_pr__npn_05v5",
-        [
-            pin("EMITTER", LI1 & DIFF & NSDM & NPN),
-            pin("BASE", LI1 & TAP & PSDM & NPN),
-            # the n+ collector tap ring in the nwell
-            pin("COLLECTOR", LI1 & TAP & NSDM & NPN),
-        ],
-        [par("w", DIFF & NSDM & NPN), par("l", DIFF & NSDM & NPN)],
+        DIFF & NSDM & NPN,
+        electrical_pin("EMITTER", LI1 & DIFF & NSDM & NPN),
+        electrical_pin("BASE", LI1 & TAP & PSDM & NPN),
+        # the n+ collector tap ring in the nwell
+        electrical_pin("COLLECTOR", LI1 & TAP & NSDM & NPN),
     ),
     # CONFIDENCE: LOW
-    tpl(
+    bjt(
         "sky130_fd_pr__pnp_05v5",
-        [
-            pin("EMITTER", LI1 & DIFF & PSDM & PNP),
-            pin("BASE", LI1 & TAP & NSDM & PNP),
-            pin("COLLECTOR", LI1 & TAP & PSDM & PNP),
-        ],
-        [par("w", DIFF & PSDM & PNP), par("l", DIFF & PSDM & PNP)],
+        DIFF & PSDM & PNP,
+        electrical_pin("EMITTER", LI1 & DIFF & PSDM & PNP),
+        electrical_pin("BASE", LI1 & TAP & NSDM & PNP),
+        electrical_pin("COLLECTOR", LI1 & TAP & PSDM & PNP),
     ),
 ]
 DEVICE_TEMPLATES: list[DeviceTemplate] = [
@@ -459,50 +380,6 @@ NO_MARKER_TEMPLATES: frozenset[str] = frozenset(
     }
 )
 
-
-def finger_x(polygons: list[gdstk.Polygon]) -> float:
-    """Return the gate length: the width of one gate finger (fingers run along y in every MOS pcell)."""
-    return bbox_x(polygons[:1])
-
-
-def res_length(polygons: list[gdstk.Polygon]) -> float:
-    """Return the resistor length from its body grown by RES_LINK along y."""
-    return bbox_y(polygons) - 2 * RES_LINK
-
-
-def diode_w(polygons: list[gdstk.Polygon]) -> float:
-    """Return the junction width from the junction grown by DIODE_REACH."""
-    return bbox_x(polygons) - 2 * DIODE_REACH
-
-
-def diode_l(polygons: list[gdstk.Polygon]) -> float:
-    """Return the junction length from the junction grown by DIODE_REACH."""
-    return bbox_y(polygons) - 2 * DIODE_REACH
-
-
-# rule 3: every w/l reads its own parameter region, never the gap between paired terminals
-PARAMETER_EXTRACTORS: dict[tuple[str, str], Callable[[list[gdstk.Polygon]], float]] = {
-    **{
-        (t.device_name, n): f
-        for t in MOSFET_TEMPLATES
-        for n, f in (("l", finger_x), ("w", bbox_y))
-    },
-    **{
-        (t.device_name, n): f
-        for t in RESISTOR_TEMPLATES
-        for n, f in (("l", res_length), ("w", bbox_x))
-    },
-    **{
-        (t.device_name, n): f
-        for t in DIODE_TEMPLATES
-        for n, f in (("w", diode_w), ("l", diode_l))
-    },
-    **{
-        (t.device_name, n): f
-        for t in (*CAPACITOR_TEMPLATES, *BJT_TEMPLATES)
-        for n, f in (("w", bbox_x), ("l", bbox_y))
-    },
-}
 
 # TODO(https://github.com/gdsfactory/skywater130/issues/296): via_m1_m2 is not exported from sky130.pcells ("via" covers it anyway)
 PASSTHROUGH_DEVICE_CLASS_NAMES: tuple[str, ...] = ("via", "contact_array")
@@ -541,10 +418,10 @@ def build_lvs_config() -> LvsConfig:
             if ENABLE_ELECTRICAL_TRACING
             else frozenset(),
             passthrough_device_class_names=PASSTHROUGH_DEVICE_CLASS_NAMES,
+            conducting_layer_operations=CONDUCTING_LAYER_OPERATIONS,
         ),
         electrical_device_extraction_config=ElectricalDeviceExtractionConfig(
-            galvanic_drawing_layers=_template_layers(templates),
-            parameter_extractors=PARAMETER_EXTRACTORS,
+            galvanic_drawing_layers=template_layers(templates),
         ),
         parameter_relative_tolerance=PARAMETER_RELATIVE_TOLERANCE,
         run_mode=LvsRunMode.LVS_RUN_MODE_HIERARCHICAL
