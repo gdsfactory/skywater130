@@ -11,7 +11,8 @@ nav = [
   { "Tutorial" = [
     { "Technology" = "tech.md" },
     { "Intro" = "intro.md" },
-    { "Rc Filter Analysis" = "rc_filter_analysis.md" }
+    { "Rc Filter Analysis" = "rc_filter_analysis.md" },
+    { "Inverter design" = "inverter_design_tutorial.md" }
   ] }
 ]
 site_dir = "_build/html"

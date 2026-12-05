@@ -43,6 +43,9 @@ docs = [
   "mkdocstrings[python]>=0.27.0",
   "zensical>=0.0.40,<0.2.0"
 ]
+lvs = ["gflvs", "kfnetlist", "pymoo>=0.6.0"]  # pymoo: gflvs imports it but only lists it as a dev dep
+# inverter design tutorial (notebooks/inverter_design_tutorial.ipynb): schematic, simulation, DRC, LVS, PEX
+tutorial = ["sky130[lvs]", "oxymorph", "gfpex", "circulax", "kweb", "starlette<1", "fabcheck", "vacask-bin", "pandas", "matplotlib", "jupyter", "nbconvert[webpdf]"]
 
 [tool.codespell]
 ignore-words-list = "ba,donot,fpr,nd,ro,schem,te"
@@ -82,6 +85,8 @@ strict = true
 [tool.pytest.ini_options]
 # addopts = --tb=no
 # addopts = '--tb=short'
+addopts = ["--ignore=sky130/lvs", "--ignore=sky130/pex"]  # python_files collects sky130/*.py; rules.py import gflvs/gfpex
+markers = ["slow: long-running tests (deselect with -m 'not slow')"]
 python_files = ["sky130/*.py", "tests/*.py"]
 testpaths = ["sky130", "tests"]
 
@@ -198,3 +203,25 @@ showcontent = true
 directory = "fixed"
 name = "Fixed"
 showcontent = true
+
+[tool.uv]
+# gflvs (`lvs` extra) needs kfnetlist main (0.4.x, protobuf>=7.36) and numpy>=2.5.1. These lift circulax's
+# kfnetlist<0.4 pin, vlsir's protobuf cap and tidy3d's numpy<2.5 cap for the whole project; protobuf>=7.36
+# also covers CVE-2026-0994.
+override-dependencies = ["protobuf>=7.36", "kfnetlist>=0.4.1", "numpy>=2.5.1"]
+
+[[tool.uv.index]]
+# GDSFactory+ private registry. Credentials come from the environment:
+# UV_INDEX_GFP_PRIVATE_USERNAME=user, UV_INDEX_GFP_PRIVATE_PASSWORD=<GF+ API key>.
+name = "gfp-private"
+url = "https://api.gdsfactory.com/api/portal/v1/packages/pypi/01660aaf-92f9-42a7-bd2d-0df7de79ce8b/simple"
+explicit = true
+
+[tool.uv.sources]
+gflvs = { index = "gfp-private" }
+gfpex = { index = "gfp-private" }
+oxymorph = { index = "gfp-private" }
+circulax = { git = "https://github.com/gdsfactory/circulax", branch = "development" }
+sky130 = { workspace = true }
+# rev (not branch) must match gflvs's own kfnetlist source, or uv sees two URLs
+kfnetlist = { git = "https://github.com/gdsfactory/kfnetlist.git", rev = "main" }
