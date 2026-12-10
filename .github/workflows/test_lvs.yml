@@ -19,25 +19,24 @@ jobs:
         with:
           persist-credentials: false  # keep GITHUB_TOKEN out of .git/config
       - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
-      - name: Check for the gflvs token
+      - name: Check for the private index credentials
         id: token
         env:
-          TOKEN: ${{ secrets.GFLVS_TOKEN }}
+          TOKEN: ${{ secrets.UV_INDEX_GFP_PRIVATE_PASSWORD }}
         run: |
           if [ -n "$TOKEN" ]; then
             echo "available=true" >> "$GITHUB_OUTPUT"
           else
-            echo "::warning::GFLVS_TOKEN is not available (fork or Dependabot PR?), so the gflvs LVS tests are skipped"
+            echo "::warning::UV_INDEX_GFP_PRIVATE_PASSWORD is not available (fork or Dependabot PR?), so the gflvs LVS tests are skipped"
           fi
-      - name: Install with the lvs extra (gflvs dev, kfnetlist main)
+      - name: Install with the lvs extra
         if: steps.token.outputs.available == 'true'
-        # gflvs is private. The token rewrites only doplaydo/gflvs URLs, through env-scoped git config that lives
-        # only in this step. --upgrade-package moves both to the tip of their branch, not the commit in uv.lock.
+        # gflvs, gfschema and oxymorph come from the GDSFactory+ private index (gfp-private in pyproject.toml);
+        # its credentials live only in this step, not in the test step
         env:
-          GIT_CONFIG_COUNT: "1"
-          GIT_CONFIG_KEY_0: url.https://x-access-token:${{ secrets.GFLVS_TOKEN }}@github.com/doplaydo/gflvs.insteadOf
-          GIT_CONFIG_VALUE_0: https://github.com/doplaydo/gflvs
-        run: uv sync --extra dev --extra lvs --upgrade-package gflvs --upgrade-package kfnetlist
+          UV_INDEX_GFP_PRIVATE_USERNAME: ${{ secrets.UV_INDEX_GFP_PRIVATE_USERNAME }}
+          UV_INDEX_GFP_PRIVATE_PASSWORD: ${{ secrets.UV_INDEX_GFP_PRIVATE_PASSWORD }}
+        run: uv sync --extra dev --extra lvs
       - name: Run LVS tests
         if: steps.token.outputs.available == 'true'
         run: |

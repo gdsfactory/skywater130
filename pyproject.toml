@@ -43,7 +43,7 @@ docs = [
   "mkdocstrings[python]>=0.27.0",
   "zensical>=0.0.40,<0.2.0"
 ]
-lvs = ["gflvs", "kfnetlist", "pymoo>=0.6.0"]  # pymoo: gflvs imports it but only lists it as a dev dep
+lvs = ["gflvs>=0.3.1", "gfschema>=0.2.0", "oxymorph>=0.1.0"]
 
 [tool.codespell]
 ignore-words-list = "ba,donot,fpr,nd,ro,schem,te"
@@ -208,7 +208,16 @@ showcontent = true
 # also covers CVE-2026-0994.
 override-dependencies = ["protobuf>=7.36", "kfnetlist>=0.4.1", "numpy>=2.5.1"]
 
+# GDSFactory+ private registry. Credentials come from the environment:
+# UV_INDEX_GFP_PRIVATE_USERNAME=user, UV_INDEX_GFP_PRIVATE_PASSWORD=<GF+ API key>.
+[[tool.uv.index]]
+explicit = true
+name = "gfp-private"
+url = "https://api.gdsfactory.com/api/portal/v1/packages/pypi/01660aaf-92f9-42a7-bd2d-0df7de79ce8b/simple"
+
 [tool.uv.sources]
-gflvs = { git = "https://github.com/doplaydo/gflvs.git", branch = "dev" }
-# rev (not branch) must match gflvs's own kfnetlist source, or uv sees two URLs
+gflvs = { index = "gfp-private" }
+gfschema = { index = "gfp-private" }
+# kfnetlist main (0.4.x) for kfactory/gdsfactoryplus/circulax; see override-dependencies above
 kfnetlist = { git = "https://github.com/gdsfactory/kfnetlist.git", rev = "main" }
+oxymorph = { index = "gfp-private" }

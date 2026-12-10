@@ -1,20 +1,22 @@
-"""gflvs LVS rules for the sky130 PDK.
+"""gflvs LVS rules for the sky130 PDK: layers, tracer connectivity, device templates and run config.
 
 Usage::
 
     import gflvs
     from sky130.lvs import DEFAULT_LVS_CONFIG
 
-    gflvs.lvs(netlist, lib, DEFAULT_LVS_CONFIG, topcell=component.name)
-
-An empty topcell picks gdsfactory's `$$$CONTEXT_INFO$$$` cell (doplaydo/gflvs#137), so pass it.
+    library = gflvs.layout_component_to_gdstk_library(component, build_dir)
+    is_clean, extracted_netlist, layout_to_netlist, report = gflvs.run_lvs(
+        reference_netlist, library, DEFAULT_LVS_CONFIG
+    )
 
 Flip the flags below and call `build_lvs_config()` for a variant config.
 
-Targets the gflvs `dev` API (`gflvs.gflvs_refactor`: `LvsConfig`, `NetlistTracerConfig`,
-`ElectricalDeviceExtractionConfig`) with protos from `gflvs.gflvs_schema`.
+Targets gflvs 0.3 (`LvsConfig`, `NetlistTracerConfig`, `ElectricalConnectivityPolicies`,
+`ElectricalDeviceExtractionConfig`) with gfschema messages (`ComputedLayer`, `LayerRef`, `DeviceTemplate`).
+Each template's `device_name` is the pcell name, which is also the schematic model name.
 
-gflvs extracts devices from each cell's own polygons only (depth 0), so device PCells must be
+gflvs extracts devices from each cell's own polygons only, so device PCells must be
 flat: the BJT PCells call `c.flatten()` for this reason.
 """
 
@@ -23,25 +25,34 @@ from __future__ import annotations
 from collections import defaultdict
 from collections.abc import Callable, Iterable, Sequence
 
-import gdstk
-from gflvs import ElectricalDeviceExtractionConfig, LvsConfig, NetlistTracerConfig
-from gflvs.gflvs_schema import (
+import shapely
+from gflvs import (
+    DEVICE_TEMPLATE_BLACKBOX_PROPERTY,
+    LVS_EQUIVALENT_TERMINALS_PROPERTY,
+    ElectricalConnectivityPolicies,
+    ElectricalDeviceExtractionConfig,
+    LvsConfig,
+    LvsRunMode,
+    NetlistTracerConfig,
+    passthrough_template_from_name,
+)
+from gflvs.geometry import geometry_computed_layer_leaf_layers
+from gfschema import (
+    ComputedLayer,
     DeviceParameterTemplate,
     DeviceTemplate,
     DeviceTerminalTemplate,
     DeviceTerminalType,
     LayerGds,
     LayerOffsetOperation,
-    LayerOperation,
     LayerRef,
-    LvsRunMode,
 )
 
 from sky130.layers import LAYER
 
 # ── Flags ───────────────────────────────────────────────────────────
 ENABLE_ELECTRICAL_TRACING = (
-    True  # trace metal/via nets; False → tracer galvanic layers empty
+    True  # trace metal/via nets; False → electrical galvanic layers empty
 )
 ENABLE_DEVICE_EXTRACTION = True  # use DEVICE_TEMPLATES; False → connectivity-only LVS
 ENABLE_MOSFET_TEMPLATES = True  # nfet/pfet flavours and the ESD nfet
@@ -50,15 +61,15 @@ ENABLE_CAPACITOR_TEMPLATES = True  # MIM caps
 ENABLE_DIODE_TEMPLATES = True  # pw2nd / pd2nw diodes
 ENABLE_BJT_TEMPLATES = True  # vertical npn / pnp
 ENABLE_PARAMETER_CHECK = True  # False → every template blackboxed (topology only)
-HIERARCHICAL_RUN = False  # True → LVS_RUN_MODE_HIERARCHICAL, else FLAT
-VERBOSE = False  # True → LvsConfig.verbose=1
+HIERARCHICAL_RUN = True  # True → LVS_RUN_MODE_HIERARCHICAL (gflvs default), else FLAT
 PARAMETER_RELATIVE_TOLERANCE = 1e-3  # relative tolerance for parameter comparison
 
 # ── Helpers ─────────────────────────────────────────────────────────
 # ponytail: duplicated per PDK repo; move to gflvs when it ships helpers
 LayerKey = tuple[int, int]
+Polygons = list[shapely.Polygon]  # gflvs hands extractors Shapely polygons in dbu
 PIN = DeviceTerminalType.DEVICE_TERMINAL_TYPE_PIN
-Region = LayerRef | LayerOperation
+Region = LayerRef | ComputedLayer
 
 
 def L(layer: tuple[int, int]) -> LayerRef:
@@ -66,93 +77,83 @@ def L(layer: tuple[int, int]) -> LayerRef:
     return LayerRef(layer=LayerGds(layer=int(layer[0]), datatype=int(layer[1])))
 
 
-def op(x: Region) -> LayerOperation:
-    """Wrap a LayerRef as a LayerOperation."""
-    return x if isinstance(x, LayerOperation) else LayerOperation(layer_ref_left=x)
-
-
-def grow(x: Region, d: float) -> LayerOperation:
-    """Grow a region isotropically by d um (the evaluator reads offset_x only)."""
-    return LayerOperation(
-        layer_op_left=op(x), offset_op=LayerOffsetOperation(offset_x=d, offset_y=d)
+def computed(region: Region) -> ComputedLayer:
+    """Wrap a bare LayerRef as a ComputedLayer."""
+    return (
+        region
+        if isinstance(region, ComputedLayer)
+        else ComputedLayer(layer_ref_left=region)
     )
 
 
-def pin(name: str, x: Region) -> DeviceTerminalTemplate:
-    """Return a PIN terminal template."""
+def grow(region: Region, distance: float) -> ComputedLayer:
+    """Grow a region isotropically by distance µm."""
+    return ComputedLayer(
+        computed_layer_left=computed(region),
+        offset_op=LayerOffsetOperation(offset_x=distance, offset_y=distance),
+    )
+
+
+def pin(name: str, region: Region, landing: str = "") -> DeviceTerminalTemplate:
+    """Return a PIN terminal template; *landing* names the PEX layer its contacts land on."""
     return DeviceTerminalTemplate(
-        terminal_name=name, terminal_type=PIN, layer_composed_op=op(x)
+        terminal_name=name,
+        terminal_type=PIN,
+        computed_layer=computed(region),
+        contact_landing_layer=landing,
     )
 
 
-def par(name: str, x: Region, extractor: str | None = None) -> DeviceParameterTemplate:
-    """Return a parameter template; extractor is "length" | "width" | "count" or None (custom)."""
-    p = DeviceParameterTemplate(name=name, layer_composed_op=op(x))
+def par(name: str, region: Region, extractor: str = "") -> DeviceParameterTemplate:
+    """Return a parameter template; extractor is a gflvs built-in, or empty for a PARAMETER_EXTRACTORS entry."""
+    parameter = DeviceParameterTemplate(name=name, computed_layer=computed(region))
     if extractor:
-        p.properties["extractor"] = extractor
-    return p
+        parameter.properties["extractor"] = extractor
+    return parameter
 
 
 def tpl(
     name: str,
     terms: Sequence[DeviceTerminalTemplate],
     params: Sequence[DeviceParameterTemplate] = (),
+    properties: dict[str, str] | None = None,
 ) -> DeviceTemplate:
-    """Return a device template whose class name is its device name."""
+    """Return a device template named after its pcell (also the schematic model name)."""
     return DeviceTemplate(
         device_name=name,
-        device_class_name=name,
         device_terminal_template=list(terms),
         device_parameter_template=list(params),
+        properties=properties or {},
     )
 
 
-def bbox_x(polygons: list[gdstk.Polygon]) -> float:
-    """Return the bounding-box width of the polygons, nan if none."""
-    xs = [x for p in polygons for x, _ in p.points]
-    return float(max(xs) - min(xs)) if xs else float("nan")
+def x_size(polygons: Polygons, dbu: float) -> float:
+    """Return the bounding-box width (µm) of the polygons, nan if none."""
+    if not polygons:
+        return float("nan")
+    min_x, _, max_x, _ = shapely.total_bounds(polygons)
+    return float(max_x - min_x) * dbu
 
 
-def bbox_y(polygons: list[gdstk.Polygon]) -> float:
-    """Return the bounding-box height of the polygons, nan if none."""
-    ys = [y for p in polygons for _, y in p.points]
-    return float(max(ys) - min(ys)) if ys else float("nan")
-
-
-def _leaf_layers(operation: LayerOperation) -> set[LayerKey]:
-    """Return every layer an operation reads."""
-    layers: set[LayerKey] = set()
-    for side in ("left", "right"):
-        field = operation.WhichOneof(f"layer_{side}")
-        if field == f"layer_ref_{side}":
-            ref = getattr(operation, field).layer
-            layers.add((ref.layer, ref.datatype))
-        elif field:
-            layers |= _leaf_layers(getattr(operation, field))
-    return layers
-
-
-def _template_layers(templates: Iterable[DeviceTemplate]) -> frozenset[LayerKey]:
-    """Return every layer the templates read, implants and markers included."""
-    return frozenset(
-        layer
-        for t in templates
-        for x in (*t.device_terminal_template, *t.device_parameter_template)
-        for layer in _leaf_layers(x.layer_composed_op)
-    )
+def y_size(polygons: Polygons, dbu: float) -> float:
+    """Return the bounding-box height (µm) of the polygons, nan if none."""
+    if not polygons:
+        return float("nan")
+    _, min_y, _, max_y = shapely.total_bounds(polygons)
+    return float(max_y - min_y) * dbu
 
 
 def connectivity(
     chains: Iterable[tuple[tuple[int, int], tuple[int, int], tuple[int, int]]],
 ) -> dict[LayerKey, list[LayerKey]]:
-    """Turn [(a, via, b)] chains into symmetric NetlistTracerConfig.layer_connectivity."""
-    c: defaultdict[LayerKey, list[LayerKey]] = defaultdict(list)
+    """Turn [(a, via, b)] chains into a symmetric layer_connectivity."""
+    neighbours: defaultdict[LayerKey, list[LayerKey]] = defaultdict(list)
     for chain in chains:
         a, v, b = ((int(x[0]), int(x[1])) for x in chain)
         for x, y in ((a, v), (v, a), (v, b), (b, v)):
-            if y not in c[x]:
-                c[x].append(y)
-    return dict(c)
+            if y not in neighbours[x]:
+                neighbours[x].append(y)
+    return dict(neighbours)
 
 
 # ── Layers ──────────────────────────────────────────────────────────
@@ -241,6 +242,8 @@ def mos(
     for layer in exclude:
         gate = gate - layer
     near_gate = grow(gate, MOS_REACH)
+    # PEX prices a licon by the implant under it (sky130/pex/rules.py contacts)
+    landing, body_landing = ("nsdm", "psdm") if implant == NSDM else ("psdm", "nsdm")
     return tpl(
         name,
         [
@@ -250,13 +253,14 @@ def mos(
             pin(
                 "DRAIN/SOURCE",
                 LI1 & grow(((DIFF & implant & near_gate) - POLY) & LICON1, LICON_MERGE),
+                landing,
             ),
             # li1 on this gate's own poly contacts: not an S/D strap over a poly edge, not a
             # neighbouring gate's contact
-            pin("GATE", LI1 & POLY & LICON1 & grow(gate, GATE_REACH)),
+            pin("GATE", LI1 & POLY & LICON1 & grow(gate, GATE_REACH), "poly"),
             # TODO(gflvs): no shared body net: taps can't be traced through well/substrate, so each
             # tap ring is its own net and a MOS without a local tap has no b (std cells)
-            pin("BODY", LI1 & TAP & body_implant & near_gate),
+            pin("BODY", LI1 & TAP & body_implant & near_gate, body_landing),
         ],
         # l per finger on the gate; w on this transistor's same-implant diffusion and nf on the poly
         # (one finger+pad polygon per finger), which also tie the li1 S/D and gate contacts into one
@@ -265,9 +269,11 @@ def mos(
         # within MOS_REACH; switch to the gate once gflvs can group devices without it
         [
             par("l", gate),
-            par("w", DIFF & implant & near_gate),
+            par("w", DIFF & implant & near_gate, "y_size"),
             par("nf", POLY & near_gate, "count"),
         ],
+        # S/D are symmetric: LVS may swap them
+        {LVS_EQUIVALENT_TERMINALS_PROPERTY: "DRAIN,SOURCE"},
     )
 
 
@@ -288,7 +294,7 @@ def res(
         name,
         # lower head first: MINUS sits at -y, PLUS at +y in every resistor pcell
         [pin("MINUS/PLUS", MET1 & grow(body, RES_REACH))],
-        [par("l", conductor & grow(body, RES_LINK)), par("w", body)],
+        [par("l", conductor & grow(body, RES_LINK)), par("w", body, "x_size")],
     )
 
 
@@ -302,7 +308,7 @@ def cap(
             pin("TOP", top & dielectric),
             pin("BOTTOM", bottom & grow(dielectric, CAP_REACH)),
         ],
-        [par("w", dielectric), par("l", dielectric)],
+        [par("w", dielectric, "x_size"), par("l", dielectric, "y_size")],
     )
 
 
@@ -408,7 +414,7 @@ BJT_TEMPLATES = [
             # the n+ collector tap ring in the nwell
             pin("COLLECTOR", LI1 & TAP & NSDM & NPN),
         ],
-        [par("w", DIFF & NSDM & NPN), par("l", DIFF & NSDM & NPN)],
+        [par("w", DIFF & NSDM & NPN, "x_size"), par("l", DIFF & NSDM & NPN, "y_size")],
     ),
     # CONFIDENCE: LOW
     tpl(
@@ -418,7 +424,7 @@ BJT_TEMPLATES = [
             pin("BASE", LI1 & TAP & NSDM & PNP),
             pin("COLLECTOR", LI1 & TAP & PSDM & PNP),
         ],
-        [par("w", DIFF & PSDM & PNP), par("l", DIFF & PSDM & PNP)],
+        [par("w", DIFF & PSDM & PNP, "x_size"), par("l", DIFF & PSDM & PNP, "y_size")],
     ),
 ]
 DEVICE_TEMPLATES: list[DeviceTemplate] = [
@@ -446,59 +452,51 @@ NO_MARKER_TEMPLATES: frozenset[str] = frozenset(
 )
 
 
-def finger_x(polygons: list[gdstk.Polygon]) -> float:
+def finger_x(polygons: Polygons, dbu: float) -> float:
     """Return the gate length: the width of one gate finger (fingers run along y in every MOS pcell)."""
-    return bbox_x(polygons[:1])
+    return x_size(polygons[:1], dbu)
 
 
-def res_length(polygons: list[gdstk.Polygon]) -> float:
+def res_length(polygons: Polygons, dbu: float) -> float:
     """Return the resistor length from its body grown by RES_LINK along y."""
-    return bbox_y(polygons) - 2 * RES_LINK
+    return y_size(polygons, dbu) - 2 * RES_LINK
 
 
-def diode_w(polygons: list[gdstk.Polygon]) -> float:
+def diode_w(polygons: Polygons, dbu: float) -> float:
     """Return the junction width from the junction grown by DIODE_REACH."""
-    return bbox_x(polygons) - 2 * DIODE_REACH
+    return x_size(polygons, dbu) - 2 * DIODE_REACH
 
 
-def diode_l(polygons: list[gdstk.Polygon]) -> float:
+def diode_l(polygons: Polygons, dbu: float) -> float:
     """Return the junction length from the junction grown by DIODE_REACH."""
-    return bbox_y(polygons) - 2 * DIODE_REACH
+    return y_size(polygons, dbu) - 2 * DIODE_REACH
 
 
-# rule 3: every w/l reads its own parameter region, never the gap between paired terminals
-PARAMETER_EXTRACTORS: dict[tuple[str, str], Callable[[list[gdstk.Polygon]], float]] = {
-    **{
-        (t.device_name, n): f
-        for t in MOSFET_TEMPLATES
-        for n, f in (("l", finger_x), ("w", bbox_y))
-    },
-    **{
-        (t.device_name, n): f
-        for t in RESISTOR_TEMPLATES
-        for n, f in (("l", res_length), ("w", bbox_x))
-    },
+# rule 3: every w/l reads its own parameter region, never the gap between paired terminals; the others
+# use the gflvs built-ins x_size/y_size/count
+PARAMETER_EXTRACTORS: dict[tuple[str, str], Callable[[Polygons, float], float]] = {
+    **{(t.device_name, "l"): finger_x for t in MOSFET_TEMPLATES},
+    **{(t.device_name, "l"): res_length for t in RESISTOR_TEMPLATES},
     **{
         (t.device_name, n): f
         for t in DIODE_TEMPLATES
         for n, f in (("w", diode_w), ("l", diode_l))
     },
-    **{
-        (t.device_name, n): f
-        for t in (*CAPACITOR_TEMPLATES, *BJT_TEMPLATES)
-        for n, f in (("w", bbox_x), ("l", bbox_y))
-    },
 }
 
-# TODO(https://github.com/gdsfactory/skywater130/issues/296): via_m1_m2 is not exported from sky130.pcells ("via" covers it anyway)
-PASSTHROUGH_DEVICE_CLASS_NAMES: tuple[str, ...] = ("via", "contact_array")
+# routing cells (by pcell name) traced through, never device-extracted
+# TODO(https://github.com/gdsfactory/skywater130/issues/296): via_m1_m2 is not exported from sky130.pcells
+PASSTHROUGH_TEMPLATES: list[DeviceTemplate] = [
+    passthrough_template_from_name(name)
+    for name in ("via_generator", "via_m1_m2", "contact_array")
+]
 
 
 # ── Config ──────────────────────────────────────────────────────────
 def _blackbox(template: DeviceTemplate) -> DeviceTemplate:
     copy = DeviceTemplate()
     copy.CopyFrom(template)
-    copy.properties["blackbox"] = "true"
+    copy.properties[DEVICE_TEMPLATE_BLACKBOX_PROPERTY] = "true"
     return copy
 
 
@@ -518,25 +516,33 @@ def build_lvs_config() -> LvsConfig:
     )
     if not ENABLE_PARAMETER_CHECK:
         templates = [_blackbox(t) for t in templates]
+    # every layer the templates read, implants and markers included
+    extraction_layers = frozenset(
+        layer
+        for t in templates
+        for x in (*t.device_terminal_template, *t.device_parameter_template)
+        for layer in geometry_computed_layer_leaf_layers(x.computed_layer)
+    )
     return LvsConfig(
-        device_templates=templates,
+        device_templates=(*templates, *PASSTHROUGH_TEMPLATES),
         netlist_tracer_config=NetlistTracerConfig(
-            layer_connectivity=LAYER_CONNECTIVITY,
+            layer_connectivity=LAYER_CONNECTIVITY
+        ),
+        electrical_connectivity_policies=ElectricalConnectivityPolicies(
             # routing metals and contacts only: diff/poly/tap stay out or they short S/D and resistor heads
-            galvanic_drawing_layers=frozenset(LAYER_CONNECTIVITY)
+            galvanic_layers=frozenset(LAYER_CONNECTIVITY)
             if ENABLE_ELECTRICAL_TRACING
             else frozenset(),
-            passthrough_device_class_names=PASSTHROUGH_DEVICE_CLASS_NAMES,
+            layer_connectivity=LAYER_CONNECTIVITY,
         ),
         electrical_device_extraction_config=ElectricalDeviceExtractionConfig(
-            galvanic_drawing_layers=_template_layers(templates),
+            galvanic_drawing_layers=extraction_layers,
             parameter_extractors=PARAMETER_EXTRACTORS,
         ),
         parameter_relative_tolerance=PARAMETER_RELATIVE_TOLERANCE,
         run_mode=LvsRunMode.LVS_RUN_MODE_HIERARCHICAL
         if HIERARCHICAL_RUN
         else LvsRunMode.LVS_RUN_MODE_FLAT,
-        verbose=1 if VERBOSE else 0,
     )
 
 
