@@ -1483,7 +1483,7 @@ wheels = [
 
 [[package]]
 name = "gflvs"
-version = "0.3.1"
+version = "0.3.2"
 source = { registry = "https://api.gdsfactory.com/api/portal/v1/packages/pypi/01660aaf-92f9-42a7-bd2d-0df7de79ce8b/simple" }
 dependencies = [
     { name = "gdstk" },
@@ -1497,9 +1497,9 @@ dependencies = [
     { name = "shapely" },
     { name = "tqdm" },
 ]
-sdist = { url = "https://api.gdsfactory.com/api/portal/v1/packages/pypi/01660aaf-92f9-42a7-bd2d-0df7de79ce8b/files/gflvs/0.3.1/gflvs-0.3.1.tar.gz", hash = "sha256:caf7907b6b84900c8f0a8515d347bf751bcf20b51b987407f7a1547aeb1ee04d" }
+sdist = { url = "https://api.gdsfactory.com/api/portal/v1/packages/pypi/01660aaf-92f9-42a7-bd2d-0df7de79ce8b/files/gflvs/0.3.2/gflvs-0.3.2.tar.gz", hash = "sha256:5370179a4b2bd6ff9354f45740e3ee56f84e441141389d566ce9a6ab18a6928f" }
 wheels = [
-    { url = "https://api.gdsfactory.com/api/portal/v1/packages/pypi/01660aaf-92f9-42a7-bd2d-0df7de79ce8b/files/gflvs/0.3.1/gflvs-0.3.1-py3-none-any.whl", hash = "sha256:2911f7a2b7c6b17e5f6a9a7a99a416803808f13403b9edf46eec7f2c05586202" },
+    { url = "https://api.gdsfactory.com/api/portal/v1/packages/pypi/01660aaf-92f9-42a7-bd2d-0df7de79ce8b/files/gflvs/0.3.2/gflvs-0.3.2-py3-none-any.whl", hash = "sha256:711fe1c47c7719bb7dde3629730bcd9cca818a04152119e9bcc10ddbe04f019d" },
 ]
 
 [[package]]
@@ -5461,7 +5461,7 @@ requires-dist = [
     { name = "fabcheck", marker = "extra == 'tutorial'" },
     { name = "gdsfactory", specifier = "~=9.48.0" },
     { name = "gdsfactoryplus" },
-    { name = "gflvs", marker = "extra == 'lvs'", specifier = ">=0.3.1", index = "https://api.gdsfactory.com/api/portal/v1/packages/pypi/01660aaf-92f9-42a7-bd2d-0df7de79ce8b/simple" },
+    { name = "gflvs", marker = "extra == 'lvs'", specifier = ">=0.3.2", index = "https://api.gdsfactory.com/api/portal/v1/packages/pypi/01660aaf-92f9-42a7-bd2d-0df7de79ce8b/simple" },
     { name = "gfpex", marker = "extra == 'pex'", specifier = ">=0.4.1", index = "https://api.gdsfactory.com/api/portal/v1/packages/pypi/01660aaf-92f9-42a7-bd2d-0df7de79ce8b/simple" },
     { name = "gfschema", marker = "extra == 'lvs'", specifier = ">=0.2.0", index = "https://api.gdsfactory.com/api/portal/v1/packages/pypi/01660aaf-92f9-42a7-bd2d-0df7de79ce8b/simple" },
     { name = "gfschema", marker = "extra == 'pex'", specifier = ">=0.2.0", index = "https://api.gdsfactory.com/api/portal/v1/packages/pypi/01660aaf-92f9-42a7-bd2d-0df7de79ce8b/simple" },
