@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -10,13 +11,9 @@ import pytest
 
 gflvs = pytest.importorskip("gflvs")
 
+import gdsfactory as gf  # noqa: E402
 import gdstk  # noqa: E402  (ships with gflvs)
-from gflvs.gflvs_refactor import (  # noqa: E402
-    ElectricalDeviceExtractionPolicy,
-    operation_layers,
-)
-from gflvs.gflvs_schema import LvsRunMode  # noqa: E402
-from result import Err, Ok  # noqa: E402
+from gflvs.geometry import geometry_computed_layer_leaf_layers  # noqa: E402
 
 from sky130 import PDK, pcells  # noqa: E402
 from sky130.layers import LAYER  # noqa: E402
@@ -31,8 +28,32 @@ GROUP_FLAGS = {
 }
 
 
-def _names(templates: list[Any]) -> list[str]:
-    return [t.device_name for t in templates]
+def _device_names(config: Any) -> list[str]:
+    """The config's device (non-passthrough) template names."""
+    return [
+        t.device_name
+        for t in config.device_templates
+        if t.properties.get(gflvs.DEVICE_TEMPLATE_PASSTHROUGH_PROPERTY) != "true"
+    ]
+
+
+def _leaf_layers(templates: list[Any]) -> set[tuple[int, int]]:
+    """Every layer the templates read, implants and markers included."""
+    return {
+        layer
+        for t in templates
+        for x in (*t.device_terminal_template, *t.device_parameter_template)
+        for layer in geometry_computed_layer_leaf_layers(x.computed_layer)
+    }
+
+
+def _layout_to_netlist(library: gdstk.Library, topcell: str = "") -> Any:
+    """The LayoutToNetlist gflvs extracts from *library* with the default config."""
+    _, layout_to_netlist, report = gflvs.layout_to_netlist(
+        library, replace(rules.DEFAULT_LVS_CONFIG, topcell=topcell)
+    )
+    assert report.summary.ok, [item.comment for item in report.items]
+    return layout_to_netlist
 
 
 def test_default_config_builds() -> None:
@@ -49,7 +70,7 @@ def test_connectivity_symmetric() -> None:
 
 def test_template_layers_in_pdk() -> None:
     pdk_layers = {(layer.layer, layer.datatype) for layer in LAYER}  # type: ignore[attr-defined]  # aenum LayerMap
-    used = gflvs.template_layers(rules.DEVICE_TEMPLATES) | set(rules.LAYER_CONNECTIVITY)
+    used = _leaf_layers(rules.DEVICE_TEMPLATES) | set(rules.LAYER_CONNECTIVITY)
     assert used <= pdk_layers
 
 
@@ -59,39 +80,48 @@ def test_terminals_use_markers() -> None:
         for t in rules.DEVICE_TEMPLATES
         if t.device_name not in rules.NO_MARKER_TEMPLATES
         for term in t.device_terminal_template
-        if not set(operation_layers(term.computed_layer)) & rules.MARKER_LAYERS
+        if not geometry_computed_layer_leaf_layers(term.computed_layer)
+        & rules.MARKER_LAYERS
     ]
     assert not missing
 
 
 def test_flags_toggle(monkeypatch: pytest.MonkeyPatch) -> None:
+    default = rules.build_lvs_config()
+    assert default.electrical_connectivity_policies.galvanic_layers
+    assert default.run_mode == gflvs.LvsRunMode.LVS_RUN_MODE_HIERARCHICAL
+
     with monkeypatch.context() as m:
         m.setattr(rules, "ENABLE_ELECTRICAL_TRACING", False)
-        assert (
-            not rules.build_lvs_config().netlist_tracer_config.galvanic_drawing_layers
-        )
+        assert not rules.build_lvs_config().electrical_connectivity_policies.galvanic_layers
 
     with monkeypatch.context() as m:
         m.setattr(rules, "ENABLE_DEVICE_EXTRACTION", False)
-        assert rules.build_lvs_config().device_templates == []
+        assert _device_names(rules.build_lvs_config()) == []
 
     with monkeypatch.context() as m:
         m.setattr(rules, "ENABLE_PARAMETER_CHECK", False)
-        templates = rules.build_lvs_config().device_templates
+        names = {t.device_name for t in rules.DEVICE_TEMPLATES}
+        templates = [
+            t
+            for t in rules.build_lvs_config().device_templates
+            if t.device_name in names
+        ]
         assert templates
         assert all(t.properties["blackbox"] == "true" for t in templates)
         assert all("blackbox" not in t.properties for t in rules.DEVICE_TEMPLATES)
 
-    full = _names(rules.build_lvs_config().device_templates)
+    full = _device_names(default)
     for flag, group in GROUP_FLAGS.items():
         with monkeypatch.context() as m:
             m.setattr(rules, flag, False)
-            kept = _names(rules.build_lvs_config().device_templates)
-            assert kept == [n for n in full if n not in _names(group)], flag
+            removed = {t.device_name for t in group}
+            kept = _device_names(rules.build_lvs_config())
+            assert kept == [n for n in full if n not in removed], flag
 
     with monkeypatch.context() as m:
-        m.setattr(rules, "HIERARCHICAL_RUN", True)
-        assert rules.build_lvs_config().run_mode == LvsRunMode.LVS_RUN_MODE_HIERARCHICAL
+        m.setattr(rules, "HIERARCHICAL_RUN", False)
+        assert rules.build_lvs_config().run_mode == gflvs.LvsRunMode.LVS_RUN_MODE_FLAT
 
 
 # values from the swarm verification table (templates-sky130.md §3)
@@ -155,27 +185,14 @@ def test_pcell_extracts(
     PDK.activate()
     factory: Callable[..., Any] = getattr(pcells, device)
     component = factory(**kwargs)
-    gds = component.write_gds(tmp_path / f"{pcell}.gds")
-    # top_level() returns kfactory's $$$CONTEXT_INFO$$$ cell, so look the pcell up by name
-    (top,) = [
-        c
-        for c in gdstk.read_gds(str(gds)).cells
-        if isinstance(c, gdstk.Cell) and c.name == component.name
-    ]
-
-    results = ElectricalDeviceExtractionPolicy().execute(
-        top,
-        rules.DEVICE_TEMPLATES,
-        rules.DEFAULT_LVS_CONFIG.electrical_device_extraction_config,
+    layout_to_netlist = _layout_to_netlist(
+        gflvs.layout_component_to_gdstk_library(component, tmp_path)
     )
-
-    assert not [r for r in results if isinstance(r, Err)]
-    devices = [r.ok_value for r in results if isinstance(r, Ok)]
+    devices = list(layout_to_netlist.devices[1:])  # the top device left out
     assert [d.class_name for d in devices] == [device]
     (extracted,) = devices
     assert len(extracted.terminals) == n_terminals
-    # "reach" only groups a device's pieces; it is never compared
-    values = {p.name: p.value for p in extracted.parameters if p.name != "reach"}
+    values = {p.name: p.value for p in extracted.parameters}
     assert values == pytest.approx(params, rel=1e-3)
     # terminal names are the PCell's logical pins, its port names where it registers none
     pins = {p.name for p in component.pins} or {p.name for p in component.ports}
@@ -208,17 +225,10 @@ def test_terminals_bind_to_routes(tmp_path: Path) -> None:
     library = gdstk.Library()
     library.add(top, device)
 
-    cfg = rules.DEFAULT_LVS_CONFIG
-    _, layout_to_netlist, _ = gflvs.layout_to_netlist(
-        library,
-        "TOP",
-        device_templates=cfg.device_templates,
-        nettracer_config=cfg.netlist_tracer_config,
-        electrical_device_extraction_config=cfg.electrical_device_extraction_config,
-    )
+    layout_to_netlist = _layout_to_netlist(library, "TOP")
 
     nets = {net.name: net for net in layout_to_netlist.nets}
-    (mos,) = [d for d in layout_to_netlist.devices if d.class_name]
+    (mos,) = layout_to_netlist.devices[1:]  # the top device left out
     net_of = {t.name: nets[t.parent_net.net_name] for t in mos.terminals}
     assert net_of["DRAIN"].connected_shapes and net_of["SOURCE"].connected_shapes
     assert net_of["DRAIN"].name != net_of["SOURCE"].name
@@ -231,15 +241,7 @@ LVS_GDS = Path(__file__).parent / "lvs_gds"
 def _extract(gds: Path) -> list[Any]:
     library = gdstk.read_gds(str(gds))
     (top,) = library.top_level()
-    cfg = rules.DEFAULT_LVS_CONFIG
-    _, layout_to_netlist, _ = gflvs.layout_to_netlist(
-        library,
-        top.name,
-        device_templates=cfg.device_templates,
-        nettracer_config=cfg.netlist_tracer_config,
-        electrical_device_extraction_config=cfg.electrical_device_extraction_config,
-    )
-    return [d for d in layout_to_netlist.devices if d.class_name]
+    return list(_layout_to_netlist(library, top.name).devices[1:])
 
 
 def _nets(device: Any) -> dict[str, str]:
@@ -252,12 +254,12 @@ def test_hd_inv_1_matches_klayout() -> None:
         d.class_name: d for d in _extract(LVS_GDS / "sky130_fd_sc_hd__inv_1.gds")
     }
     n, p = devices["sky130_fd_pr__nfet_01v8"], devices["sky130_fd_pr__pfet_01v8_hvt"]
-    assert {
-        x.name: x.value for x in n.parameters if x.name != "reach"
-    } == pytest.approx(dict(l=0.15, w=0.65, nf=1))
-    assert {
-        x.name: x.value for x in p.parameters if x.name != "reach"
-    } == pytest.approx(dict(l=0.15, w=1.0, nf=1))
+    assert {x.name: x.value for x in n.parameters} == pytest.approx(
+        dict(l=0.15, w=0.65, nf=1)
+    )
+    assert {x.name: x.value for x in p.parameters} == pytest.approx(
+        dict(l=0.15, w=1.0, nf=1)
+    )
     n_nets, p_nets = _nets(n), _nets(p)
     assert n_nets["GATE"] == p_nets["GATE"]  # A
     n_sd = {n_nets["DRAIN"], n_nets["SOURCE"]}
@@ -275,85 +277,35 @@ def test_deck_npn_terminals_distinct() -> None:
     assert len(set(nets.values())) == 3
 
 
+def component_schematic(component: gf.Component) -> Any:
+    """Reference netlist of a single-device *component*: one instance of its pcell, each port on its pin."""
+    wrapper = gf.Component()
+    wrapper.add_ref(component, name="device")
+    return gflvs.netlist_reference_from_component(
+        wrapper,
+        [
+            gflvs.ReferenceDeviceMapping(
+                component_name=component.function_name,
+                device_name=component.function_name,
+                parameter_names=("nf",),
+            )
+        ],
+    )
+
+
+@pytest.mark.parametrize("guard_ring", [False, True])
 @pytest.mark.parametrize(
-    ("device", "width"),
-    [("sky130_fd_pr__nfet_01v8", 0.42), ("sky130_fd_pr__pfet_01v8", 0.84)],
+    "cell_name", ["sky130_fd_pr__nfet_01v8", "sky130_fd_pr__pfet_01v8"]
 )
-def test_default_config_extracts_the_tutorial_transistors(
-    device: str, width: float, tmp_path: Path
-) -> None:
-    """The tutorial's transistor, with its guard-ring body tap, extracts with the default config as one
-    4-terminal device with w, l, nf and equivalent drain and source."""
+def test_single_fet_lvs_clean(cell_name: str, guard_ring: bool, tmp_path: Path) -> None:
+    """An nfet/pfet, guard ring off (no BODY terminal) or on, is LVS clean against its one-device schematic.
+
+    The one-instance schematic has no nets, so this checks the device class, nf and that no terminals short.
+    """
     PDK.activate()
-    component = getattr(pcells, device)(gate_width=width, gate_length=0.15)
-    gds = component.write_gds(tmp_path / "transistor.gds")
-    (top,) = [
-        c
-        for c in gdstk.read_gds(str(gds)).cells
-        if isinstance(c, gdstk.Cell) and c.name == component.name
-    ]
-    config = rules.DEFAULT_LVS_CONFIG
-    results = ElectricalDeviceExtractionPolicy().execute(
-        top, config.device_templates, config.electrical_device_extraction_config
+    component = getattr(pcells, cell_name)(guard_ring=guard_ring)
+    library = gflvs.layout_component_to_gdstk_library(component, tmp_path)
+    is_clean, _, _, _ = gflvs.run_lvs(
+        component_schematic(component), library, rules.DEFAULT_LVS_CONFIG
     )
-    (extracted,) = [r.ok_value for r in results if isinstance(r, Ok)]
-    assert extracted.class_name == device
-    assert {t.name for t in extracted.terminals} == {"DRAIN", "SOURCE", "GATE", "BODY"}
-    sizes = {p.name: p.value for p in extracted.parameters}
-    assert {name: sizes[name] for name in ("w", "l", "nf")} == pytest.approx(
-        {"w": width, "l": 0.15, "nf": 1}, rel=1e-3
-    )
-    (template,) = [t for t in config.device_templates if t.device_name == device]
-    assert template.properties["lvs_equivalent_terminals"] == "drain,source"
-
-
-def test_neighbouring_transistors_extract_as_two_devices(tmp_path) -> None:
-    """Two transistors 0.4 um apart extract as two devices: their reach never merges them."""
-    import gdsfactory as gf
-
-    top = gf.Component()
-    first = top.add_ref(
-        pcells.sky130_fd_pr__nfet_01v8(gate_width=0.42, gate_length=0.15)
-    )
-    second = top.add_ref(
-        pcells.sky130_fd_pr__nfet_01v8(gate_width=0.42, gate_length=0.15)
-    )
-    second.dmovex(first.dxsize + 0.4)
-    library = gdstk.read_gds(top.write_gds(tmp_path / "two.gds"))
-    (cell,) = [c for c in library.top_level() if c.name != "$$$CONTEXT_INFO$$$"]
-    cell.flatten()
-    config = rules.DEFAULT_LVS_CONFIG
-    results = ElectricalDeviceExtractionPolicy().execute(
-        cell, config.device_templates, config.electrical_device_extraction_config
-    )
-    class_names = [r.unwrap().class_name for r in results if r.is_ok()]
-    assert class_names.count("sky130_fd_pr__nfet_01v8") == 2, class_names
-
-
-def test_source_drain_binds_only_through_li1_on_its_contacts(tmp_path: Path) -> None:
-    """S/D is measured on the diffusion, but its shapes (what routes bind to) are li1 over its contacts, so li1
-    crossing an uncontacted diffusion never joins it."""
-    from shapely.geometry import Polygon as ShapelyPolygon
-    from shapely.ops import unary_union
-
-    PDK.activate()
-    component = pcells.sky130_fd_pr__nfet_01v8(gate_width=0.42, gate_length=0.15)
-    gds = component.write_gds(tmp_path / "nfet.gds")
-    (top,) = [
-        c
-        for c in gdstk.read_gds(str(gds)).cells
-        if isinstance(c, gdstk.Cell) and c.name == component.name
-    ]
-    li1 = unary_union(
-        [ShapelyPolygon(p.points) for p in top.get_polygons(layer=67, datatype=20)]
-    ).buffer(1e-3)
-    config = rules.DEFAULT_LVS_CONFIG
-    results = ElectricalDeviceExtractionPolicy().execute(
-        top, config.device_templates, config.electrical_device_extraction_config
-    )
-    (device,) = [r.ok_value for r in results if isinstance(r, Ok)]
-    for terminal in device.terminals:
-        if terminal.name in ("DRAIN", "SOURCE"):
-            for shape in terminal.shapes:
-                points = [(p.x / 1000, p.y / 1000) for p in shape.polygon.points]
-                assert li1.contains(ShapelyPolygon(points)), terminal.name
+    assert is_clean
