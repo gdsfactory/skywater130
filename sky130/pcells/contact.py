@@ -27,13 +27,13 @@ def contact_array(
         contact_spacing: (x, y) spacing between contacts.
         enclosure: (x, y) minimum enclosure of contacts within the area.
 
-    .. plot::
-      :include-source:
+    Examples:
+        ```python
+        import sky130
 
-      import sky130
-
-      c = sky130.pcells.contact_array()
-      c.plot()
+        c = sky130.pcells.contact_array()
+        c.plot()
+        ```
     """
     c = gf.Component()
 

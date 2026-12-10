@@ -74,6 +74,15 @@ instance/
 # Sphinx documentation
 docs/_build/
 
+# Generated documentation
+docs/components.md
+docs/pcells.md
+docs/intro.md
+docs/rc_filter_analysis.md
+docs/intro_files/
+docs/rc_filter_analysis_files/
+docs/kwasm/
+
 # PyBuilder
 .pybuilder/
 target/
