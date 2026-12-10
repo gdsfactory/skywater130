@@ -1410,7 +1410,7 @@ wheels = [
 
 [[package]]
 name = "gfpex"
-version = "0.4.0"
+version = "0.4.1"
 source = { registry = "https://api.gdsfactory.com/api/portal/v1/packages/pypi/01660aaf-92f9-42a7-bd2d-0df7de79ce8b/simple" }
 dependencies = [
     { name = "gfschema" },
@@ -1426,32 +1426,9 @@ dependencies = [
     { name = "shapely" },
     { name = "tqdm" },
 ]
-sdist = { url = "https://api.gdsfactory.com/api/portal/v1/packages/pypi/01660aaf-92f9-42a7-bd2d-0df7de79ce8b/files/gfpex/0.4.0/gfpex-0.4.0.tar.gz", hash = "sha256:d1c105817bde3c034f8a71820dee3074b7f413717aa3857311055675784625be" }
+sdist = { url = "https://api.gdsfactory.com/api/portal/v1/packages/pypi/01660aaf-92f9-42a7-bd2d-0df7de79ce8b/files/gfpex/0.4.1/gfpex-0.4.1.tar.gz", hash = "sha256:27f9e63f2a54eb6121cdd0ef59fb5fab9db747df0583b66853151cc573865086" }
 wheels = [
-    { url = "https://api.gdsfactory.com/api/portal/v1/packages/pypi/01660aaf-92f9-42a7-bd2d-0df7de79ce8b/files/gfpex/0.4.0/gfpex-0.4.0-cp312-cp312-macosx_10_12_x86_64.whl", hash = "sha256:10a7d4504de0cac4362742769d498527ed486fb226e4f6b514ee8648f7bb608c" },
-    { url = "https://api.gdsfactory.com/api/portal/v1/packages/pypi/01660aaf-92f9-42a7-bd2d-0df7de79ce8b/files/gfpex/0.4.0/gfpex-0.4.0-cp312-cp312-macosx_11_0_arm64.whl", hash = "sha256:fc177a303dbc95ae22abe0bddfe96e6f2075118033a5bea7c49b303d6a0093bc" },
-    { url = "https://api.gdsfactory.com/api/portal/v1/packages/pypi/01660aaf-92f9-42a7-bd2d-0df7de79ce8b/files/gfpex/0.4.0/gfpex-0.4.0-cp312-cp312-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:85ecd4769fd8a3e7b5f72771a1de23e89df21dc246e590144bde24b55ab28d2a" },
-    { url = "https://api.gdsfactory.com/api/portal/v1/packages/pypi/01660aaf-92f9-42a7-bd2d-0df7de79ce8b/files/gfpex/0.4.0/gfpex-0.4.0-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:589491afbbe86f30eaa51259ea1750e1ad6a35a773f6511704c468a332c3e5ff" },
-    { url = "https://api.gdsfactory.com/api/portal/v1/packages/pypi/01660aaf-92f9-42a7-bd2d-0df7de79ce8b/files/gfpex/0.4.0/gfpex-0.4.0-cp312-cp312-win_amd64.whl", hash = "sha256:13403fdafc2e712c7ea7b9b3ed9c61a8fec7fa180e283ad183ea09923552181c" },
-    { url = "https://api.gdsfactory.com/api/portal/v1/packages/pypi/01660aaf-92f9-42a7-bd2d-0df7de79ce8b/files/gfpex/0.4.0/gfpex-0.4.0-cp313-cp313-macosx_10_12_x86_64.whl", hash = "sha256:f6a502cb5af2fe23db87d8117602cdc7f7d23af198ed6e9af1c11783e941b1a1" },
-    { url = "https://api.gdsfactory.com/api/portal/v1/packages/pypi/01660aaf-92f9-42a7-bd2d-0df7de79ce8b/files/gfpex/0.4.0/gfpex-0.4.0-cp313-cp313-macosx_11_0_arm64.whl", hash = "sha256:29aa6288d2695b378cb583429ff2371fb0173a9b2e46ef4cec31e34e4f14bbe8" },
-    { url = "https://api.gdsfactory.com/api/portal/v1/packages/pypi/01660aaf-92f9-42a7-bd2d-0df7de79ce8b/files/gfpex/0.4.0/gfpex-0.4.0-cp313-cp313-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:2182aad71aaef12f0500e4479802dee571872195202afadc46ab3224b016c76b" },
-    { url = "https://api.gdsfactory.com/api/portal/v1/packages/pypi/01660aaf-92f9-42a7-bd2d-0df7de79ce8b/files/gfpex/0.4.0/gfpex-0.4.0-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:2b04b8874e234df42dcfcd295f99da4ebcc8d24c8582d1df4452447b3ee2e7f0" },
-    { url = "https://api.gdsfactory.com/api/portal/v1/packages/pypi/01660aaf-92f9-42a7-bd2d-0df7de79ce8b/files/gfpex/0.4.0/gfpex-0.4.0-cp313-cp313-win_amd64.whl", hash = "sha256:9052cece550030933a0d56c2d7c89569bfd0a40a28257f655f65448779b19d73" },
-    { url = "https://api.gdsfactory.com/api/portal/v1/packages/pypi/01660aaf-92f9-42a7-bd2d-0df7de79ce8b/files/gfpex/0.4.0/gfpex-0.4.0-cp314-cp314-macosx_10_12_x86_64.whl", hash = "sha256:8a4f6804a27236616cfcb67177677a5526b2d4dfd55c30bee1871f49f1b56c26" },
-    { url = "https://api.gdsfactory.com/api/portal/v1/packages/pypi/01660aaf-92f9-42a7-bd2d-0df7de79ce8b/files/gfpex/0.4.0/gfpex-0.4.0-cp314-cp314-macosx_11_0_arm64.whl", hash = "sha256:6d5a0b02c8e0cfaa8f04e9eed2adbd0e9730796467f85886d725190a1497edfe" },
-    { url = "https://api.gdsfactory.com/api/portal/v1/packages/pypi/01660aaf-92f9-42a7-bd2d-0df7de79ce8b/files/gfpex/0.4.0/gfpex-0.4.0-cp314-cp314-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:e66a9fb013f6639c416582a715c78a78931e3fcad454ca6948e923fd6b8e931b" },
-    { url = "https://api.gdsfactory.com/api/portal/v1/packages/pypi/01660aaf-92f9-42a7-bd2d-0df7de79ce8b/files/gfpex/0.4.0/gfpex-0.4.0-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:4ed37ffdc75e1258f369034e49c95f32bedd66228f30141aad0d918933ba9dd7" },
-    { url = "https://api.gdsfactory.com/api/portal/v1/packages/pypi/01660aaf-92f9-42a7-bd2d-0df7de79ce8b/files/gfpex/0.4.0/gfpex-0.4.0-cp314-cp314-win_amd64.whl", hash = "sha256:ea6796a2e930b1aa7194abd6e013b6d23e5a60119b105a8ddfffcd801991fd6f" },
-    { url = "https://api.gdsfactory.com/api/portal/v1/packages/pypi/01660aaf-92f9-42a7-bd2d-0df7de79ce8b/files/gfpex/0.4.0/gfpex-0.4.0-cp314-cp314t-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:6df4feda3ee62feabde86a9d816c6af9f61503a7910d984c7f8a95a4d60e21c0" },
-    { url = "https://api.gdsfactory.com/api/portal/v1/packages/pypi/01660aaf-92f9-42a7-bd2d-0df7de79ce8b/files/gfpex/0.4.0/gfpex-0.4.0-cp314-cp314t-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:55ed8349f9e8d0118d85151a51e7a8742af751f3367a0baf1ce637e4498d821f" },
-    { url = "https://api.gdsfactory.com/api/portal/v1/packages/pypi/01660aaf-92f9-42a7-bd2d-0df7de79ce8b/files/gfpex/0.4.0/gfpex-0.4.0-cp315-cp315-macosx_11_0_arm64.whl", hash = "sha256:2e586a7a54b0f4fa853fce2e9f631ffce9eef88b3cb1cdd82237fea5ed6aa570" },
-    { url = "https://api.gdsfactory.com/api/portal/v1/packages/pypi/01660aaf-92f9-42a7-bd2d-0df7de79ce8b/files/gfpex/0.4.0/gfpex-0.4.0-cp315-cp315-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:bcae25aef2de08592e1a7d2121a7c8df08bb1c3bc2e2b2e2ee82653e96994591" },
-    { url = "https://api.gdsfactory.com/api/portal/v1/packages/pypi/01660aaf-92f9-42a7-bd2d-0df7de79ce8b/files/gfpex/0.4.0/gfpex-0.4.0-cp315-cp315-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:c8636da44a8b90b139211fb881fdbee07bc5ebda4c0b0b6cb4ed8b4482291484" },
-    { url = "https://api.gdsfactory.com/api/portal/v1/packages/pypi/01660aaf-92f9-42a7-bd2d-0df7de79ce8b/files/gfpex/0.4.0/gfpex-0.4.0-cp315-cp315-win_amd64.whl", hash = "sha256:37230462bf95f2b1283cc7d0276668dda938b60172cf8c2d6ad1d89263062ccc" },
-    { url = "https://api.gdsfactory.com/api/portal/v1/packages/pypi/01660aaf-92f9-42a7-bd2d-0df7de79ce8b/files/gfpex/0.4.0/gfpex-0.4.0-cp315-cp315t-macosx_11_0_arm64.whl", hash = "sha256:1ff1a47bad13ad4fc0d8534e09c6770588bf8fa90e2661636aaaa0c9f283afe5" },
-    { url = "https://api.gdsfactory.com/api/portal/v1/packages/pypi/01660aaf-92f9-42a7-bd2d-0df7de79ce8b/files/gfpex/0.4.0/gfpex-0.4.0-cp315-cp315t-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:12c7c3cc74ce2189d0da169414609d273bdecde2ef85e5b25c8c474fa4ebfeae" },
-    { url = "https://api.gdsfactory.com/api/portal/v1/packages/pypi/01660aaf-92f9-42a7-bd2d-0df7de79ce8b/files/gfpex/0.4.0/gfpex-0.4.0-cp315-cp315t-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:b22d561ad858c51a6d189caa6262ea7d64b75cc2f27bd56f25d0b8407125d483" },
+    { url = "https://api.gdsfactory.com/api/portal/v1/packages/pypi/01660aaf-92f9-42a7-bd2d-0df7de79ce8b/files/gfpex/0.4.1/gfpex-0.4.1-cp312-cp312-macosx_11_0_arm64.whl", hash = "sha256:80fc9f91c85f54cad9799a461e111eb663859bd9f88b935e6e7c11461a2ccb79" },
 ]
 
 [[package]]
@@ -5126,7 +5103,7 @@ requires-dist = [
     { name = "doroutes" },
     { name = "gdsfactory", specifier = "~=9.48.0" },
     { name = "gdsfactoryplus" },
-    { name = "gfpex", marker = "extra == 'pex'", specifier = ">=0.4.0", index = "https://api.gdsfactory.com/api/portal/v1/packages/pypi/01660aaf-92f9-42a7-bd2d-0df7de79ce8b/simple" },
+    { name = "gfpex", marker = "extra == 'pex'", specifier = ">=0.4.1", index = "https://api.gdsfactory.com/api/portal/v1/packages/pypi/01660aaf-92f9-42a7-bd2d-0df7de79ce8b/simple" },
     { name = "gfschema", marker = "extra == 'pex'", specifier = ">=0.2.0", index = "https://api.gdsfactory.com/api/portal/v1/packages/pypi/01660aaf-92f9-42a7-bd2d-0df7de79ce8b/simple" },
     { name = "jupyter", marker = "extra == 'docs'" },
     { name = "mkdocs-material", marker = "extra == 'docs'" },
