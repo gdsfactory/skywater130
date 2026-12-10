@@ -1432,7 +1432,7 @@ wheels = [
 
 [[package]]
 name = "gflvs"
-version = "0.3.1"
+version = "0.3.2"
 source = { registry = "https://api.gdsfactory.com/api/portal/v1/packages/pypi/01660aaf-92f9-42a7-bd2d-0df7de79ce8b/simple" }
 dependencies = [
     { name = "gdstk" },
@@ -1446,9 +1446,9 @@ dependencies = [
     { name = "shapely" },
     { name = "tqdm" },
 ]
-sdist = { url = "https://api.gdsfactory.com/api/portal/v1/packages/pypi/01660aaf-92f9-42a7-bd2d-0df7de79ce8b/files/gflvs/0.3.1/gflvs-0.3.1.tar.gz", hash = "sha256:494390adf02666be53ded49e0255d6128708ea721029b82cf20ade67e477ed51" }
+sdist = { url = "https://api.gdsfactory.com/api/portal/v1/packages/pypi/01660aaf-92f9-42a7-bd2d-0df7de79ce8b/files/gflvs/0.3.2/gflvs-0.3.2.tar.gz", hash = "sha256:5370179a4b2bd6ff9354f45740e3ee56f84e441141389d566ce9a6ab18a6928f" }
 wheels = [
-    { url = "https://api.gdsfactory.com/api/portal/v1/packages/pypi/01660aaf-92f9-42a7-bd2d-0df7de79ce8b/files/gflvs/0.3.1/gflvs-0.3.1-py3-none-any.whl", hash = "sha256:f7397c5f19edb38a9b40a9a9069f18147e9183f41dc37ca168e5bdcb1a129164" },
+    { url = "https://api.gdsfactory.com/api/portal/v1/packages/pypi/01660aaf-92f9-42a7-bd2d-0df7de79ce8b/files/gflvs/0.3.2/gflvs-0.3.2-py3-none-any.whl", hash = "sha256:711fe1c47c7719bb7dde3629730bcd9cca818a04152119e9bcc10ddbe04f019d" },
 ]
 
 [[package]]
@@ -5047,7 +5047,7 @@ requires-dist = [
     { name = "doroutes" },
     { name = "gdsfactory", specifier = "~=9.48.0" },
     { name = "gdsfactoryplus" },
-    { name = "gflvs", marker = "extra == 'lvs'", specifier = ">=0.3.1", index = "https://api.gdsfactory.com/api/portal/v1/packages/pypi/01660aaf-92f9-42a7-bd2d-0df7de79ce8b/simple" },
+    { name = "gflvs", marker = "extra == 'lvs'", specifier = ">=0.3.2", index = "https://api.gdsfactory.com/api/portal/v1/packages/pypi/01660aaf-92f9-42a7-bd2d-0df7de79ce8b/simple" },
     { name = "gfschema", marker = "extra == 'lvs'", specifier = ">=0.2.0", index = "https://api.gdsfactory.com/api/portal/v1/packages/pypi/01660aaf-92f9-42a7-bd2d-0df7de79ce8b/simple" },
     { name = "jupyter", marker = "extra == 'docs'" },
     { name = "mkdocs-material", marker = "extra == 'docs'" },

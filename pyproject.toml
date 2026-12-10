@@ -43,7 +43,7 @@ docs = [
   "mkdocstrings[python]>=0.27.0",
   "zensical>=0.0.40,<0.2.0"
 ]
-lvs = ["gflvs>=0.3.1", "gfschema>=0.2.0", "oxymorph>=0.1.0"]
+lvs = ["gflvs>=0.3.2", "gfschema>=0.2.0", "oxymorph>=0.1.0"]
 
 [tool.codespell]
 ignore-words-list = "ba,donot,fpr,nd,ro,schem,te"
