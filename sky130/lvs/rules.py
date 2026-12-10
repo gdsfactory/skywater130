@@ -198,6 +198,10 @@ MOS_REACH = 1.2
 GATE_REACH = 0.35
 # grows S/D licons into one piece per strap (licon gap <= 0.19; other-net li1 >= 0.17 away)
 LICON_MERGE = 0.12
+# gate → separate bulk tap, for mos()'s glue. The inverter tutorial's taps sit 0.52 beyond the outer poly
+# contact: their li1 starts 0.63 (nfet, w 0.42) and 0.675 (pfet, w 0.84) beyond the channel, and bind from
+# there (measured). 0.7 is the smallest round value above both.
+BULK_TAP_GLUE_REACH = 0.7
 RES_REACH = 2.5  # farthest met1 head point from the resistor body (max seen 2.13)
 RES_LINK = 0.1  # met1 heads start up to 0.025 from the body: the grown "l" region bridges that gap
 CAP_REACH = 3.5  # farthest bottom-plate metal from the dielectric (max seen 3.09, m3_2)
@@ -211,6 +215,9 @@ LAYER_CONNECTIVITY: dict[LayerKey, list[LayerKey]] = connectivity(
         (LAYER.licon1, LAYER.li1, LAYER.mcon),
         # added mcon-met1: the PDK chain stops at mcon, cutting li1 off from met1
         (LAYER.li1, LAYER.mcon, LAYER.met1),
+        # a met1pin shape joins the met1 it sits on, so a top-level pin declared on met1pin lands on its net
+        # (gflvs builds pins only from traced pin layers; the sky130 KLayout deck attaches met1 labels instead)
+        (LAYER.met1, LAYER.met1pin, LAYER.met1),
         (LAYER.met1, LAYER.via, LAYER.met2),
         (LAYER.met2, LAYER.via2, LAYER.met3),
         # TODO(https://github.com/gdsfactory/skywater130/issues/296): via3 inside capm (via4 inside cap2m) shorts the MIM plates here;
@@ -271,6 +278,10 @@ def mos(
             par("l", gate),
             par("w", DIFF & implant & near_gate, "y_size"),
             par("nf", POLY & near_gate, "count"),
+            # glue: reaches a separate tap, so BODY joins the device (gflvs groups regions by bbox overlap)
+            # TODO(gflvs#133): bbox grouping also merges same-type FETs whose gates are within
+            # 2 * BULK_TAP_GLUE_REACH; drop the glue once grouping selects by interaction.
+            par("glue", grow(gate, BULK_TAP_GLUE_REACH), "count"),
         ],
         # S/D are symmetric: LVS may swap them
         {LVS_EQUIVALENT_TERMINALS_PROPERTY: "DRAIN,SOURCE"},

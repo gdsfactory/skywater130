@@ -192,7 +192,8 @@ def test_pcell_extracts(
     assert [d.class_name for d in devices] == [device]
     (extracted,) = devices
     assert len(extracted.terminals) == n_terminals
-    values = {p.name: p.value for p in extracted.parameters}
+    # "glue" only groups a MOS with its separate tap (rules.mos); it is no device parameter
+    values = {p.name: p.value for p in extracted.parameters if p.name != "glue"}
     assert values == pytest.approx(params, rel=1e-3)
     # terminal names are the PCell's logical pins, its port names where it registers none
     pins = {p.name for p in component.pins} or {p.name for p in component.ports}
@@ -254,10 +255,10 @@ def test_hd_inv_1_matches_klayout() -> None:
         d.class_name: d for d in _extract(LVS_GDS / "sky130_fd_sc_hd__inv_1.gds")
     }
     n, p = devices["sky130_fd_pr__nfet_01v8"], devices["sky130_fd_pr__pfet_01v8_hvt"]
-    assert {x.name: x.value for x in n.parameters} == pytest.approx(
+    assert {x.name: x.value for x in n.parameters if x.name != "glue"} == pytest.approx(
         dict(l=0.15, w=0.65, nf=1)
     )
-    assert {x.name: x.value for x in p.parameters} == pytest.approx(
+    assert {x.name: x.value for x in p.parameters if x.name != "glue"} == pytest.approx(
         dict(l=0.15, w=1.0, nf=1)
     )
     n_nets, p_nets = _nets(n), _nets(p)
@@ -309,3 +310,120 @@ def test_single_fet_lvs_clean(cell_name: str, guard_ring: bool, tmp_path: Path) 
         component_schematic(component), library, rules.DEFAULT_LVS_CONFIG
     )
     assert is_clean
+
+
+def _add_rectangle(
+    component: gf.Component, layer: Any, x0: float, y0: float, x1: float, y1: float
+) -> None:
+    """Draw an axis-aligned rectangle (µm) on *layer*."""
+    component.add_polygon([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], layer=layer)
+
+
+# the inverter tutorial's geometry: its FET widths, the PDK gate edge to poly-contact centre, and the
+# 0.52 µm from that contact to the tap centre (PAD_TO_RAIL)
+TUTORIAL_FETS = {
+    "sky130_fd_pr__nfet_01v8": dict(gate_width=0.42, gate_pad_offset=0.275),
+    "sky130_fd_pr__pfet_01v8": dict(gate_width=0.84, gate_pad_offset=0.32),
+}
+TUTORIAL_PAD_TO_TAP = 0.52
+
+
+@pytest.mark.parametrize("cell_name", sorted(TUTORIAL_FETS))
+def test_separate_tap_is_body(cell_name: str, tmp_path: Path) -> None:
+    """A guard-ring-off FET with a separate one-contact tap below it at the inverter tutorial's spacing,
+    strapped in metal 1 to its SOURCE, extracts a BODY terminal on the tap's net."""
+    PDK.activate()
+    gate_width = TUTORIAL_FETS[cell_name]["gate_width"]
+    tap_center = -(
+        gate_width / 2
+        + TUTORIAL_FETS[cell_name]["gate_pad_offset"]
+        + TUTORIAL_PAD_TO_TAP
+    )
+    layout = gf.Component()
+    layout.add_ref(
+        getattr(pcells, cell_name)(
+            gate_width=gate_width, gate_length=0.15, guard_ring=False
+        )
+    )
+    # tap as the tutorial's bulk_tap draws it (licon.7 0.12 around a 0.17 cut, li.5 0.08, nsd/psd.5a 0.125)
+    is_pfet = "pfet" in cell_name
+    tap_implant = LAYER.nsdmdrawing if is_pfet else LAYER.psdmdrawing
+    for layer, half_width, half_height in (
+        (LAYER.tapdrawing, 0.5, 0.205),
+        (tap_implant, 0.625, 0.33),
+        (LAYER.licon1drawing, 0.085, 0.085),
+        (LAYER.li1drawing, 0.165, 0.165),
+        (LAYER.mcondrawing, 0.085, 0.085),
+    ):
+        _add_rectangle(
+            layout,
+            layer,
+            -half_width,
+            tap_center - half_height,
+            half_width,
+            tap_center + half_height,
+        )
+    # metal 1 over the tap contact, up the SOURCE side clear of the gate-contact metal 1 (the tutorial's strap)
+    _add_rectangle(
+        layout, LAYER.met1drawing, -0.145, tap_center - 0.145, 0.53, tap_center + 0.145
+    )
+    _add_rectangle(layout, LAYER.met1drawing, 0.30, tap_center, 0.53, 0)
+    layout.flatten()  # a device is extracted from one cell's own polygons
+    layout_to_netlist = _layout_to_netlist(
+        gflvs.layout_component_to_gdstk_library(layout, tmp_path), layout.name
+    )
+    (fet,) = layout_to_netlist.devices[1:]  # the top device left out
+    assert fet.class_name == cell_name
+    net_by_terminal = _nets(fet)
+    assert "BODY" in net_by_terminal, sorted(net_by_terminal)
+    # the strap is the tap's only connection
+    assert net_by_terminal["BODY"] == net_by_terminal["SOURCE"]
+    assert net_by_terminal["BODY"] not in {
+        net_by_terminal["DRAIN"],
+        net_by_terminal["GATE"],
+    }
+
+
+def test_met1pin_joins_met1() -> None:
+    """A labelled met1pin shape is a top-level pin on the net of the metal 1 it sits on."""
+    top = gdstk.Cell("TOP")
+    for layer, corner, opposite in (
+        (LAYER.met1drawing, (0, 0), (2, 0.5)),
+        (LAYER.met1pin, (0.1, 0.1), (0.4, 0.4)),
+    ):
+        top.add(gdstk.rectangle(corner, opposite, layer=layer[0], datatype=layer[1]))
+    top.add(
+        gdstk.Label(
+            "a",
+            (0.25, 0.25),
+            layer=LAYER.met1label[0],
+            texttype=LAYER.met1label[1],
+        )
+    )
+    library = gdstk.Library()
+    library.add(top)
+    pin_layers = (
+        gflvs.PinLayerDeclaration(
+            pin_layer=tuple(LAYER.met1pin), label_layer=tuple(LAYER.met1label)
+        ),
+    )
+    config = rules.DEFAULT_LVS_CONFIG
+    _, layout_to_netlist, report = gflvs.layout_to_netlist(
+        library,
+        replace(
+            config,
+            topcell="TOP",
+            netlist_tracer_config=replace(
+                config.netlist_tracer_config, pin_layers=pin_layers
+            ),
+        ),
+    )
+    assert report.summary.ok, [item.comment for item in report.items]
+    (pin,) = layout_to_netlist.devices[0].terminals
+    assert pin.name == "a"
+    (net,) = [n for n in layout_to_netlist.nets if n.name == pin.parent_net.net_name]
+    net_layers = {
+        (shape.polygon.layer.layer, shape.polygon.layer.datatype)
+        for shape in net.connected_shapes
+    }
+    assert net_layers == {tuple(LAYER.met1pin), tuple(LAYER.met1drawing)}
