@@ -27,8 +27,8 @@ test:
 	uv run pytest -s -n logical
 
 test-pex:
-	uv run --no-sync python -c "import gfpex.gfpex"  # fail here, not skip in pytest, if gfpex or a dependency is missing
-	uv run --no-sync pytest tests/test_pex_sky130.py -v
+	uv run --extra pex python -c "import gfpex, gfschema"  # fail here, not skip in pytest, if gfpex or gfschema is missing
+	uv run --extra pex pytest tests/test_pex_sky130.py -v
 
 test-force: install
 	uv run pytest -s -n logical --force-regen
