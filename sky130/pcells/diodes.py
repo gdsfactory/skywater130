@@ -182,13 +182,13 @@ def sky130_fd_pr__diode_pw2nd_05v5(
         diode_width: width of the diode diffusion in um.
         diode_length: length (height) of the diode diffusion in um.
 
-    .. plot::
-      :include-source:
+    Examples:
+        ```python
+        import sky130
 
-      import sky130
-
-      c = sky130.pcells.sky130_fd_pr__diode_pw2nd_05v5()
-      c.plot()
+        c = sky130.pcells.sky130_fd_pr__diode_pw2nd_05v5()
+        c.plot()
+        ```
     """
     c = gf.Component()
 
@@ -332,13 +332,13 @@ def sky130_fd_pr__diode_pd2nw_05v5(
         diode_width: width of the diode diffusion in um.
         diode_length: length (height) of the diode diffusion in um.
 
-    .. plot::
-      :include-source:
+    Examples:
+        ```python
+        import sky130
 
-      import sky130
-
-      c = sky130.pcells.sky130_fd_pr__diode_pd2nw_05v5()
-      c.plot()
+        c = sky130.pcells.sky130_fd_pr__diode_pd2nw_05v5()
+        c.plot()
+        ```
     """
     c = gf.Component()
 

@@ -86,6 +86,20 @@ def _write_gds(name: str) -> bool:
         return False
 
 
+def _write_viewer_tabs(f, name: str) -> None:
+    """Write Static (PNG) and Dynamic (kwasm) tabs for a cell, if it builds."""
+    if not _write_gds(name):
+        return
+    f.write('=== "Static"\n\n')
+    f.write(f"    ![{name}](kwasm/gds/{name}.png)\n\n")
+    f.write('=== "Dynamic"\n\n')
+    f.write(
+        f'    <iframe src="kwasm/viewer.html?url=gds/{name}.gds"'
+        f' loading="lazy" width="100%" height="400"'
+        f' style="border:none"></iframe>\n\n'
+    )
+
+
 # --- Main ---
 
 _setup_kwasm_viewer()
@@ -113,16 +127,7 @@ with open(pcells_md, "w") as f:
         f.write(f"::: sky130.pcells.{name}\n\n")
 
         if name not in skip_plot:
-            has_gds = _write_gds(name)
-            if has_gds:
-                f.write('=== "Static"\n\n')
-                f.write(f"    ![{name}](kwasm/gds/{name}.png)\n\n")
-                f.write('=== "Dynamic"\n\n')
-                f.write(
-                    f'    <iframe src="kwasm/viewer.html?url=gds/{name}.gds"'
-                    f' loading="lazy" width="100%" height="400"'
-                    f' style="border:none"></iframe>\n\n'
-                )
+            _write_viewer_tabs(f, name)
 
         f.write("```python\n")
         f.write("import sky130\n\n")
@@ -132,7 +137,7 @@ with open(pcells_md, "w") as f:
         f.write("c.plot()\n")
         f.write("```\n\n")
 
-# Write components.md (listing only, no viewers)
+# Write components.md with kwasm viewers
 with open(cells_md, "w") as f:
     f.write("# Cells\n\n")
     f.write("Fixed cells available in the PDK.\n\n")
@@ -150,4 +155,8 @@ with open(cells_md, "w") as f:
                 and p not in skip_settings
             ]
         )
-        f.write(f"::: sky130.components.{name}\n\n")
+        f.write(f"## {name}\n\n")
+        f.write(f"::: sky130.cells.{name}\n\n")
+
+        if name not in skip_plot:
+            _write_viewer_tabs(f, name)

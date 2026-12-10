@@ -66,21 +66,25 @@ tech:
 	python3 install_tech.py
 
 nbdocs:
-	rm -rf docs/notebooks/*.md
+	rm -rf docs/intro.md docs/rc_filter_analysis.md \
+		docs/intro_files docs/rc_filter_analysis_files docs/notebooks/*.md
 	find notebooks -maxdepth 1 -mindepth 1 -name "*.ipynb" | sort | \
 		xargs -P4 -I{} uv run --extra docs jupyter nbconvert \
-			--execute --to markdown --embed-images {} --output-dir docs/notebooks
-	uv run python docs/hooks.py docs/notebooks/*.md
+			--execute --to markdown --embed-images {} --output-dir docs
+	uv run python docs/hooks.py docs/intro.md docs/rc_filter_analysis.md
 
 docs-pdf: nbdocs
+	uv run python .github/write_layer_stack.py
 	cp CHANGELOG.md docs/changelog.md
 	uv run mkdocs build -f mkdocs-pdf.yml
 
-docs: nbdocs
+docs: doc nbdocs
+	uv run python .github/write_layer_stack.py
 	cp CHANGELOG.md docs/changelog.md
 	uv run --extra docs zensical build -f docs/zensical.toml
 
 docs-serve: nbdocs
+	uv run python .github/write_layer_stack.py
 	cp CHANGELOG.md docs/changelog.md
 	uv run --extra docs zensical serve -f docs/zensical.toml -a localhost:8080
 

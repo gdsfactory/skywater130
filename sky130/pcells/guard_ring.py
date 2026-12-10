@@ -38,13 +38,13 @@ def pwell_guard_ring(
         ring_width: width of the tap ring.
         spacing: gap between the inner area and the inner edge of the ring.
 
-    .. plot::
-      :include-source:
+    Examples:
+        ```python
+        import sky130
 
-      import sky130
-
-      c = sky130.pcells.pwell_guard_ring()
-      c.plot()
+        c = sky130.pcells.pwell_guard_ring()
+        c.plot()
+        ```
     """
     return _guard_ring(
         inner_width=inner_width,
@@ -78,13 +78,13 @@ def nwell_guard_ring(
         ring_width: width of the tap ring.
         spacing: gap between the inner area and the inner edge of the ring.
 
-    .. plot::
-      :include-source:
+    Examples:
+        ```python
+        import sky130
 
-      import sky130
-
-      c = sky130.pcells.nwell_guard_ring()
-      c.plot()
+        c = sky130.pcells.nwell_guard_ring()
+        c.plot()
+        ```
     """
     return _guard_ring(
         inner_width=inner_width,

@@ -39,13 +39,13 @@ def sky130_fd_pr__npn_05v5(
         nwell_enclosure: Enclosure of nwell/collector beyond outer base ring in um.
         li_enclosure: Enclosure of li1 over licon contacts in um.
 
-    .. plot::
-      :include-source:
+    Examples:
+        ```python
+        import sky130
 
-      import sky130
-
-      c = sky130.pcells.sky130_fd_pr__npn_05v5()
-      c.plot()
+        c = sky130.pcells.sky130_fd_pr__npn_05v5()
+        c.plot()
+        ```
     """
     c = gf.Component()
 
@@ -302,13 +302,13 @@ def sky130_fd_pr__pnp_05v5(
         nwell_enclosure: Enclosure of nwell beyond the base contact ring in um.
         li_enclosure: Enclosure of li1 over licon contacts in um.
 
-    .. plot::
-      :include-source:
+    Examples:
+        ```python
+        import sky130
 
-      import sky130
-
-      c = sky130.pcells.sky130_fd_pr__pnp_05v5()
-      c.plot()
+        c = sky130.pcells.sky130_fd_pr__pnp_05v5()
+        c.plot()
+        ```
     """
     c = gf.Component()
 
