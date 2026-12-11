@@ -202,6 +202,11 @@ name = "Fixed"
 showcontent = true
 
 [tool.uv]
+# 7-day dependency cooldown (semgrep uv-missing-dependency-cooldown).
+exclude-newer = "7 days"
+# First-party GF+ packages from the private index carry no upload date, so the cooldown cannot apply to them.
+# ray 2.61.0 (needed by gfpex>=0.4.1) was published 2026-12-05; remove the ray override after 2026-12-12.
+exclude-newer-package = { gfpex = false, gfschema = false, oxymorph = false, ray = "2026-12-05T12:00:00Z" }
 # gfschema (`pex` extra) needs protobuf>=7.35.1: this lifts vlsir's protobuf<5 cap for the whole project;
 # protobuf>=7.36 also covers CVE-2026-0994.
 override-dependencies = ["protobuf>=7.36"]
