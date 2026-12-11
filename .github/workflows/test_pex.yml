@@ -12,8 +12,8 @@ jobs:
     # gfpex and gfschema come from the GDSFactory+ private index (gfp-private in pyproject.toml)
     env:
       UV_PYTHON: "3.12"  # gdsfactoryplus only ships cp312 wheels
-      UV_INDEX_GFP_PRIVATE_USERNAME: ${{ secrets.UV_INDEX_GFP_PRIVATE_USERNAME }}
-      UV_INDEX_GFP_PRIVATE_PASSWORD: ${{ secrets.UV_INDEX_GFP_PRIVATE_PASSWORD }}
+      UV_INDEX_GFP_PRIVATE_USERNAME: ${{ secrets.DEVPI_USERNAME }}
+      UV_INDEX_GFP_PRIVATE_PASSWORD: ${{ secrets.DEVPI_PASSWORD }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
