@@ -1,0 +1,26 @@
+name: Test PEX rules with gfpex
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-pex:
+    runs-on: ubuntu-latest
+    # gfpex and gfschema come from the GDSFactory+ private index (gfp-private in pyproject.toml)
+    env:
+      UV_PYTHON: "3.12"  # gdsfactoryplus only ships cp312 wheels
+      UV_INDEX_GFP_PRIVATE_USERNAME: ${{ secrets.DEVPI_USERNAME }}
+      UV_INDEX_GFP_PRIVATE_PASSWORD: ${{ secrets.DEVPI_PASSWORD }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false  # keep GITHUB_TOKEN out of .git/config
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+      - name: Install gfpex
+        run: uv sync --extra dev --extra pex  # dev: pytest
+      - name: Run PEX tests
+        run: make test-pex

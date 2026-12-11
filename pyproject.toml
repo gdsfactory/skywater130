@@ -43,6 +43,7 @@ docs = [
   "mkdocstrings[python]>=0.27.0",
   "zensical>=0.0.40,<0.2.0"
 ]
+pex = ["gfpex>=0.4.1", "gfschema>=0.2.0"]
 
 [tool.codespell]
 ignore-words-list = "ba,donot,fpr,nd,ro,schem,te"
@@ -82,6 +83,7 @@ strict = true
 [tool.pytest.ini_options]
 # addopts = --tb=no
 # addopts = '--tb=short'
+addopts = "--ignore=sky130/pex"
 python_files = ["sky130/*.py", "tests/*.py"]
 testpaths = ["sky130", "tests"]
 
@@ -198,3 +200,24 @@ showcontent = true
 directory = "fixed"
 name = "Fixed"
 showcontent = true
+
+[tool.uv]
+# 7-day dependency cooldown (semgrep uv-missing-dependency-cooldown).
+exclude-newer = "7 days"
+# First-party GF+ packages from the private index carry no upload date, so the cooldown cannot apply to them.
+# ray 2.61.0 (needed by gfpex>=0.4.1) was published 2026-12-05; remove the ray override after 2026-12-12.
+exclude-newer-package = { gfpex = false, gfschema = false, oxymorph = false, ray = "2026-12-05T12:00:00Z" }
+# gfschema (`pex` extra) needs protobuf>=7.35.1: this lifts vlsir's protobuf<5 cap for the whole project;
+# protobuf>=7.36 also covers CVE-2026-0994.
+override-dependencies = ["protobuf>=7.36"]
+
+# GDSFactory+ private registry. Credentials come from the environment:
+# UV_INDEX_GFP_PRIVATE_USERNAME=user, UV_INDEX_GFP_PRIVATE_PASSWORD=<GF+ API key>.
+[[tool.uv.index]]
+explicit = true
+name = "gfp-private"
+url = "https://api.gdsfactory.com/api/portal/v1/packages/pypi/01660aaf-92f9-42a7-bd2d-0df7de79ce8b/simple"
+
+[tool.uv.sources]
+gfpex = { index = "gfp-private" }
+gfschema = { index = "gfp-private" }
