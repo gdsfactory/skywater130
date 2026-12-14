@@ -1,5 +1,5 @@
 version = 1
-revision = 5
+revision = 3
 requires-python = ">=3.12"
 resolution-markers = [
     "python_full_version >= '3.14' and sys_platform == 'win32'",
@@ -18,14 +18,15 @@ exclude-newer = "0001-01-01T00:00:00Z" # This has no effect and is included for 
 exclude-newer-span = "P7D"
 
 [options.exclude-newer-package]
-gflvs = false
 gfschema = false
+gflvs = false
 oxymorph = false
 
 [manifest]
 overrides = [
     { name = "kfnetlist", git = "https://github.com/gdsfactory/kfnetlist.git?rev=main" },
     { name = "numpy", specifier = ">=2.5.1" },
+    { name = "oxymorph", specifier = ">=0.1.0", index = "https://api.gdsfactory.com/api/portal/v1/packages/pypi/01660aaf-92f9-42a7-bd2d-0df7de79ce8b/simple" },
     { name = "protobuf", specifier = ">=7.36" },
 ]
 
@@ -1442,7 +1443,7 @@ wheels = [
 [[package]]
 name = "gflvs"
 version = "0.3.2"
-source = { registry = "https://api.gdsfactory.com/api/portal/v1/packages/pypi/01660aaf-92f9-42a7-bd2d-0df7de79ce8b/simple" }
+source = { git = "https://github.com/doplaydo/gflvs?branch=feat%2F216-layer-table-and-pins#9372845297bfb780ff085b0f72a4bbe2ec3e4090" }
 dependencies = [
     { name = "gdstk" },
     { name = "gfschema" },
@@ -1454,10 +1455,6 @@ dependencies = [
     { name = "rich" },
     { name = "shapely" },
     { name = "tqdm" },
-]
-sdist = { url = "https://api.gdsfactory.com/api/portal/v1/packages/pypi/01660aaf-92f9-42a7-bd2d-0df7de79ce8b/files/gflvs/0.3.2/gflvs-0.3.2.tar.gz", hash = "sha256:5370179a4b2bd6ff9354f45740e3ee56f84e441141389d566ce9a6ab18a6928f" }
-wheels = [
-    { url = "https://api.gdsfactory.com/api/portal/v1/packages/pypi/01660aaf-92f9-42a7-bd2d-0df7de79ce8b/files/gflvs/0.3.2/gflvs-0.3.2-py3-none-any.whl", hash = "sha256:711fe1c47c7719bb7dde3629730bcd9cca818a04152119e9bcc10ddbe04f019d" },
 ]
 
 [[package]]
@@ -5056,7 +5053,7 @@ requires-dist = [
     { name = "doroutes" },
     { name = "gdsfactory", specifier = "~=9.48.0" },
     { name = "gdsfactoryplus" },
-    { name = "gflvs", marker = "extra == 'lvs'", specifier = ">=0.3.2", index = "https://api.gdsfactory.com/api/portal/v1/packages/pypi/01660aaf-92f9-42a7-bd2d-0df7de79ce8b/simple" },
+    { name = "gflvs", marker = "extra == 'lvs'", git = "https://github.com/doplaydo/gflvs?branch=feat%2F216-layer-table-and-pins" },
     { name = "gfschema", marker = "extra == 'lvs'", specifier = ">=0.2.0", index = "https://api.gdsfactory.com/api/portal/v1/packages/pypi/01660aaf-92f9-42a7-bd2d-0df7de79ce8b/simple" },
     { name = "jupyter", marker = "extra == 'docs'" },
     { name = "mkdocs-material", marker = "extra == 'docs'" },

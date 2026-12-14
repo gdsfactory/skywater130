@@ -209,8 +209,8 @@ exclude-newer = "7 days"
 exclude-newer-package = { gflvs = false, gfschema = false, oxymorph = false }
 # gflvs (`lvs` extra) needs kfnetlist main (0.4.x, protobuf>=7.36) and numpy>=2.5.1. These lift circulax's
 # kfnetlist<0.4 pin, vlsir's protobuf cap and tidy3d's numpy<2.5 cap for the whole project; protobuf>=7.36
-# also covers CVE-2026-0994.
-override-dependencies = ["protobuf>=7.36", "kfnetlist>=0.4.1", "numpy>=2.5.1"]
+# also covers CVE-2026-0994. oxymorph>=0.1.0 keeps the private-index build over gflvs's own git source (0.0.0).
+override-dependencies = ["protobuf>=7.36", "kfnetlist>=0.4.1", "numpy>=2.5.1", "oxymorph>=0.1.0"]
 
 # GDSFactory+ private registry. Credentials come from the environment:
 # UV_INDEX_GFP_PRIVATE_USERNAME=user, UV_INDEX_GFP_PRIVATE_PASSWORD=<GF+ API key>.
@@ -220,7 +220,7 @@ name = "gfp-private"
 url = "https://api.gdsfactory.com/api/portal/v1/packages/pypi/01660aaf-92f9-42a7-bd2d-0df7de79ce8b/simple"
 
 [tool.uv.sources]
-gflvs = { index = "gfp-private" }
+gflvs = { git = "https://github.com/doplaydo/gflvs", branch = "feat/216-layer-table-and-pins" }
 gfschema = { index = "gfp-private" }
 # kfnetlist main (0.4.x) for kfactory/gdsfactoryplus/circulax; see override-dependencies above
 kfnetlist = { git = "https://github.com/gdsfactory/kfnetlist.git", rev = "main" }

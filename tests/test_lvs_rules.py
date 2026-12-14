@@ -93,7 +93,9 @@ def test_flags_toggle(monkeypatch: pytest.MonkeyPatch) -> None:
 
     with monkeypatch.context() as m:
         m.setattr(rules, "ENABLE_ELECTRICAL_TRACING", False)
-        assert not rules.build_lvs_config().electrical_connectivity_policies.galvanic_layers
+        policies = rules.build_lvs_config().electrical_connectivity_policies
+        assert not policies.galvanic_layers
+        assert not policies.pin_layers  # a pin row needs a traced layer of its number
 
     with monkeypatch.context() as m:
         m.setattr(rules, "ENABLE_DEVICE_EXTRACTION", False)
@@ -185,8 +187,13 @@ def test_pcell_extracts(
     PDK.activate()
     factory: Callable[..., Any] = getattr(pcells, device)
     component = factory(**kwargs)
+    # placed in a portless top: the res/cap/bjt PCells register their metal ports with gdsfactory's default
+    # port_type "optical", which gflvs reads as waveguide top ports when the PCell itself is the top cell
+    # TODO: register those PCell ports as port_type="electrical" (as diodes.py and esd.py do)
+    top = gf.Component()
+    top.add_ref(component)
     layout_to_netlist = _layout_to_netlist(
-        gflvs.layout_component_to_gdstk_library(component, tmp_path)
+        gflvs.layout_component_to_gdstk_library(top, tmp_path)
     )
     devices = list(layout_to_netlist.devices[1:])  # the top device left out
     assert [d.class_name for d in devices] == [device]
@@ -239,10 +246,10 @@ def test_terminals_bind_to_routes(tmp_path: Path) -> None:
 LVS_GDS = Path(__file__).parent / "lvs_gds"
 
 
-def _extract(gds: Path) -> list[Any]:
+def _extract(gds: Path) -> Any:
     library = gdstk.read_gds(str(gds))
     (top,) = library.top_level()
-    return list(_layout_to_netlist(library, top.name).devices[1:])
+    return _layout_to_netlist(library, top.name)
 
 
 def _nets(device: Any) -> dict[str, str]:
@@ -251,9 +258,8 @@ def _nets(device: Any) -> dict[str, str]:
 
 def test_hd_inv_1_matches_klayout() -> None:
     """Dense std cell: per-finger W/L as KLayout, and A, Y, VGND, VPWR stay separate."""
-    devices = {
-        d.class_name: d for d in _extract(LVS_GDS / "sky130_fd_sc_hd__inv_1.gds")
-    }
+    layout_to_netlist = _extract(LVS_GDS / "sky130_fd_sc_hd__inv_1.gds")
+    devices = {d.class_name: d for d in layout_to_netlist.devices[1:]}
     n, p = devices["sky130_fd_pr__nfet_01v8"], devices["sky130_fd_pr__pfet_01v8_hvt"]
     assert {x.name: x.value for x in n.parameters if x.name != "glue"} == pytest.approx(
         dict(l=0.15, w=0.65, nf=1)
@@ -268,11 +274,42 @@ def test_hd_inv_1_matches_klayout() -> None:
     assert len(n_sd) == len(p_sd) == 2
     assert len(n_sd & p_sd) == 1  # Y; VGND and VPWR stay apart
     assert n_nets["GATE"] not in n_sd | p_sd
+    # the cell's labelled met1pin (VGND, VPWR) and li1pin (A, Y) boxes land on those nets
+    pins = {
+        t.name: t.parent_net.net_name for t in layout_to_netlist.devices[0].terminals
+    }
+    (y,) = n_sd & p_sd
+    assert pins == {
+        "A": n_nets["GATE"],
+        "Y": y,
+        "VGND": (n_sd - {y}).pop(),
+        "VPWR": (p_sd - {y}).pop(),
+    }
 
 
 def test_deck_npn_terminals_distinct() -> None:
     """The collector anchors on its n+ tap ring, not on the emitter li1."""
-    (npn,) = _extract(LVS_GDS / "sky130_fd_pr__npn_05v5_W1p00L1p00.gds")
+    gds = LVS_GDS / "sky130_fd_pr__npn_05v5_W1p00L1p00.gds"
+    library = gdstk.read_gds(str(gds))
+    (top,) = library.top_level()
+    # the deck cell's E label sits 0.065 above its met1pin box, so with pin rows that box is unlabelled
+    _, _, report = gflvs.layout_to_netlist(
+        library, replace(rules.DEFAULT_LVS_CONFIG, topcell=top.name)
+    )
+    assert [item.comment for item in report.items] == [
+        "pin polygon (4062.0, 4058.0, 4612.0, 4588.0) on layer (68, 16) has no label on a layer of number 68"
+    ]
+    config = rules.DEFAULT_LVS_CONFIG
+    no_pins = replace(
+        config,
+        topcell=top.name,
+        electrical_connectivity_policies=replace(
+            config.electrical_connectivity_policies, pin_layers=()
+        ),
+    )
+    _, layout_to_netlist, report = gflvs.layout_to_netlist(library, no_pins)
+    assert report.summary.ok, [item.comment for item in report.items]
+    (npn,) = layout_to_netlist.devices[1:]
     nets = _nets(npn)
     assert sorted(nets) == ["BASE", "COLLECTOR", "EMITTER"]
     assert len(set(nets.values())) == 3
@@ -384,8 +421,9 @@ def test_separate_tap_is_body(cell_name: str, tmp_path: Path) -> None:
     }
 
 
-def test_met1pin_joins_met1() -> None:
-    """A labelled met1pin shape is a top-level pin on the net of the metal 1 it sits on."""
+def test_met1pin_lands_on_met1() -> None:
+    """A labelled met1pin shape is a logical top-level pin on the net of the metal 1 under it; the pin layer
+    itself is not traced, so the net carries no met1pin geometry."""
     top = gdstk.Cell("TOP")
     for layer, corner, opposite in (
         (LAYER.met1drawing, (0, 0), (2, 0.5)),
@@ -402,23 +440,7 @@ def test_met1pin_joins_met1() -> None:
     )
     library = gdstk.Library()
     library.add(top)
-    pin_layers = (
-        gflvs.PinLayerDeclaration(
-            pin_layer=tuple(LAYER.met1pin), label_layer=tuple(LAYER.met1label)
-        ),
-    )
-    config = rules.DEFAULT_LVS_CONFIG
-    _, layout_to_netlist, report = gflvs.layout_to_netlist(
-        library,
-        replace(
-            config,
-            topcell="TOP",
-            netlist_tracer_config=replace(
-                config.netlist_tracer_config, pin_layers=pin_layers
-            ),
-        ),
-    )
-    assert report.summary.ok, [item.comment for item in report.items]
+    layout_to_netlist = _layout_to_netlist(library, "TOP")
     (pin,) = layout_to_netlist.devices[0].terminals
     assert pin.name == "a"
     (net,) = [n for n in layout_to_netlist.nets if n.name == pin.parent_net.net_name]
@@ -426,4 +448,4 @@ def test_met1pin_joins_met1() -> None:
         (shape.polygon.layer.layer, shape.polygon.layer.datatype)
         for shape in net.connected_shapes
     }
-    assert net_layers == {tuple(LAYER.met1pin), tuple(LAYER.met1drawing)}
+    assert net_layers == {tuple(LAYER.met1drawing)}
