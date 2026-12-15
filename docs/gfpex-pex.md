@@ -13,12 +13,10 @@ unique names (`nild5_capm`, `nild6_cap2m`, `capild_met4`).
 
 ## Installation
 
-gfpex and gfschema are optional: the `pex` extra installs them from the private GDSFactory+ package index
-(`gfp-private` in `pyproject.toml`). Its credentials come from the environment.
+gfpex and gfschema are dependencies of the PDK, installed from PyPI with it:
 
 ```bash
-export UV_INDEX_GFP_PRIVATE_USERNAME=user UV_INDEX_GFP_PRIVATE_PASSWORD=<GF+ API key>
-uv sync --extra pex
+uv sync
 ```
 
 ## Usage
@@ -46,9 +44,7 @@ of the per-layer coefficients (fringe, sidewall, side-overlap) is pending.
 ## Running the tests
 
 ```bash
-make test-pex   # uv run --extra pex pytest tests/test_pex_sky130.py -v
+make test-pex   # uv run pytest tests/test_pex_sky130.py -v
 ```
 
-The tests skip when gfpex is not installed. CI runs them through the manual
-`Test PEX rules with gfpex` workflow; the repo needs the `UV_INDEX_GFP_PRIVATE_USERNAME` and
-`UV_INDEX_GFP_PRIVATE_PASSWORD` secrets for the private index.
+CI runs them with the rest of the test suite.

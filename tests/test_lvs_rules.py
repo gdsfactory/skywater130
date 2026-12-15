@@ -1,4 +1,4 @@
-"""Smoke tests for sky130.lvs.rules (skipped unless gflvs is installed)."""
+"""Smoke tests for sky130.lvs.rules."""
 
 from __future__ import annotations
 
@@ -7,17 +7,15 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
+import gdsfactory as gf
+import gdstk  # ships with gflvs
+import gflvs
 import pytest
+from gflvs.geometry import geometry_computed_layer_leaf_layers
 
-gflvs = pytest.importorskip("gflvs")
-
-import gdsfactory as gf  # noqa: E402
-import gdstk  # noqa: E402  (ships with gflvs)
-from gflvs.geometry import geometry_computed_layer_leaf_layers  # noqa: E402
-
-from sky130 import PDK, pcells  # noqa: E402
-from sky130.layers import LAYER  # noqa: E402
-from sky130.lvs import rules  # noqa: E402
+from sky130 import PDK, pcells
+from sky130.layers import LAYER
+from sky130.lvs import rules
 
 GROUP_FLAGS = {
     "ENABLE_MOSFET_TEMPLATES": rules.MOSFET_TEMPLATES,

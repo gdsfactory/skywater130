@@ -16,7 +16,7 @@ parasitic extraction and post-layout simulation.
 To run it: `uv sync --extra tutorial`, ngspice on the PATH, the sky130A models
 (`ciel enable --pdk sky130 <version>`, or set `PDK_ROOT`), and a checkout of
 [doplaydo/drctesting](https://github.com/doplaydo/drctesting) for DRC (set `DRCTESTING_PROJECT`).
-The code on this page is `notebooks/inverter_design_tutorial.ipynb`, with its outputs as committed.
+The code on this page is `notebooks/inverter_design_tutorial.ipynb`; the outputs shown come from one run of it.
 
 ## 1. Process setup
 
@@ -849,31 +849,16 @@ and measures W, L and the finger count on them; the connectivity says which laye
 The gate terminal is the li1 on the transistor's own poly contact; a "reach" region around the gate ties the
 tap under the rail to its transistor as its body. Drain and source are interchangeable, so the mirrored transistors still match.
 
-gflvs 0.3 builds the circuit's top-level pins from `NetlistTracerConfig.pin_layers`, not from the component's ports, so we declare them here:
-each metal-1 pin shape (`met1pin`, traced as part of the metal 1 under it) that holds a metal-1 label is a pin named by that label.
+gflvs builds the circuit's top-level pins from the rules' pin layers, not from the component's ports:
+each metal pin shape (`met1pin` here) in the top cell that holds a label on the same layer number (`met1label`) is a pin
+named by that label, sitting on the metal under it. A schematic port with no such pin is an `LVS/missing_pin` error.
 
 
 ```python
-from dataclasses import replace
-
 import gflvs
 import gfschema
 from gflvs.gflvs_schema import LvsErrorSeverity, ReportDatabase
 from sky130.lvs.rules import DEFAULT_LVS_CONFIG
-
-# the pins are the met1pin shapes named by a metal-1 label in the top cell
-PIN_LAYERS = (
-    gflvs.PinLayerDeclaration(
-        pin_layer=tuple(LAYER.met1pin),
-        label_layer=tuple(LAYER.met1label),
-    ),
-)
-LVS_CONFIG = replace(
-    DEFAULT_LVS_CONFIG,
-    netlist_tracer_config=replace(
-        DEFAULT_LVS_CONFIG.netlist_tracer_config, pin_layers=PIN_LAYERS
-    ),
-)
 
 
 def lvs_errors(report: ReportDatabase) -> pd.DataFrame:
@@ -894,7 +879,7 @@ def run_inverter_lvs(
     reference: oxymorph.Circuit, layout_component: gf.Component
 ) -> tuple[bool, oxymorph.Circuit, gfschema.LayoutToNetlist, ReportDatabase]:
     library = gflvs.layout_component_to_gdstk_library(layout_component, BUILD)
-    return gflvs.run_lvs(reference, library, LVS_CONFIG)
+    return gflvs.run_lvs(reference, library, DEFAULT_LVS_CONFIG)
 
 
 lvs_clean, extracted_netlist, layout_to_netlist, lvs_report = run_inverter_lvs(
@@ -1098,16 +1083,66 @@ between nets, from the PDK's process stack (`DEFAULT_PEX_RULES_CONFIG`).
 It reads the record gflvs wrote as is: LVS's cross-reference names everything after the schematic,
 and the pins are meant to be the met1pin shapes LVS read from the layout's labels.
 
-gflvs 0.3.2 writes that cross-reference ([gflvs#206](https://github.com/doplaydo/gflvs/issues/206), fixed), so every transistor terminal reaches the extracted network.
+LVS's cross-reference ([gflvs#206](https://github.com/doplaydo/gflvs/issues/206), fixed) names every transistor terminal, so each one reaches the extracted network.
 
-**Blocked on gfpex reading pin layers:** gfpex 0.4.1 ignores the techfile's `pin_gds_pair`, so it drops the met1pin pins above
-([gf-pex#140](https://github.com/doplaydo/gf-pex/issues/140)): the extraction below fails with the four pins `gnd`, `in`, `out` and `vdd`
-left off the network. Until it is fixed, "PEX done" stays FAIL.
+gfpex does not read the pin layers yet ([gf-pex#140](https://github.com/doplaydo/gf-pex/issues/140)): it would drop the met1pin pins.
+A pin layer only marks where a port sits on its metal and has no resistance of its own, so `pins_on_their_metal`
+hands gfpex the same record with each pin shape on its metal.
+
 
 
 ```python
 import gfpex
 from sky130.pex.rules import DEFAULT_PEX_RULES_CONFIG
+
+
+# TODO(gf-pex#140): gfpex 0.5.0 never reads LayerInfo.pin_gds_pair, so it drops pins drawn on a pin layer.
+# A pin layer only marks where a port sits on its metal and has no resistance of its own, so until gfpex
+# reads it, the record PEX reads carries each pin shape on its metal and leaves the pin squares out of the
+# nets (the metal under them already covers them).
+def pins_on_their_metal(layout_to_netlist, technology):
+    """A copy of `layout_to_netlist` with every pin-layer shape moved to its drawing layer."""
+    drawing_layer_of_pin_layer = {
+        (
+            layer.pin_gds_pair.layer,
+            layer.pin_gds_pair.datatype,
+        ): layer.drawing_gds_pair
+        for layer in technology.layers
+        if layer.HasField("pin_gds_pair")
+    }
+
+    def is_on_pin_layer(shape) -> bool:
+        return (
+            shape.HasField("polygon")
+            and (
+                shape.polygon.layer.layer,
+                shape.polygon.layer.datatype,
+            )
+            in drawing_layer_of_pin_layer
+        )
+
+    record = type(layout_to_netlist)()
+    record.CopyFrom(layout_to_netlist)
+    for device in record.devices:
+        for terminal in device.terminals:
+            for shape in terminal.shapes:
+                if is_on_pin_layer(shape):
+                    pin_layer = (
+                        shape.polygon.layer.layer,
+                        shape.polygon.layer.datatype,
+                    )
+                    shape.polygon.layer.CopyFrom(
+                        drawing_layer_of_pin_layer[pin_layer]
+                    )
+    for net in record.nets:
+        shapes_off_pin_layers = [
+            shape
+            for shape in net.connected_shapes
+            if not is_on_pin_layer(shape)
+        ]
+        del net.connected_shapes[:]
+        net.connected_shapes.extend(shapes_off_pin_layers)
+    return record
 ```
 
 Extraction, then back-annotation: every transistor terminal becomes a node of the extracted RC network,
@@ -1118,7 +1153,7 @@ and the result is a SPICE subcircuit with the same pins as the schematic.
 signoff["PEX done"] = False  # until the extraction below succeeds
 extracted_inverter, pex_report = gfpex.ParasiticExtractor().extract(
     schematic,
-    layout_to_netlist,
+    pins_on_their_metal(layout_to_netlist, DEFAULT_PEX_RULES_CONFIG),
     DEFAULT_PEX_RULES_CONFIG,
     gfpex.PexConfig(mode=gfpex.PexExtractionMode.R_C_CC),
 )
@@ -1141,47 +1176,204 @@ display(
 )
 ```
 
-
-    ---------------------------------------------------------------------------
-
-    ValueError                                Traceback (most recent call last)
-
-    Cell In[13], line 2
-          1 signoff["PEX done"] = False  # until the extraction below succeeds
-    ----> 2 extracted_inverter, pex_report = gfpex.ParasiticExtractor().extract(
-          3     schematic,
-          4     layout_to_netlist,
-          5     DEFAULT_PEX_RULES_CONFIG,
-
-
-    File ~/.local/share/uv/python/cpython-3.12.14-macos-aarch64-none/lib/python3.12/contextlib.py:81, in ContextDecorator.__call__.<locals>.inner(*args, **kwds)
-         78 @wraps(func)
-         79 def inner(*args, **kwds):
-         80     with self._recreate_cm():
-    ---> 81         return func(*args, **kwds)
+    * inverter
+    .subckt inverter in out vdd gnd
+    XN1 N1/drain N1/gate N1/source N1/body sky130_fd_pr__nfet_01v8 w=0.42 l=0.15 nf=1
+    XP1 P1/drain P1/gate P1/source P1/body sky130_fd_pr__pfet_01v8 w=0.84 l=0.15 nf=1
+    Rgnd_0 gnd N1/body 120.882
+    Rgnd_1 gnd N1/source 199.724
+    Rgnd_2 N1/body N1/source 1.66368e+06
+    Rin_0 in N1/gate 169.275
+    Rin_1 in P1/gate 169.278
+    Rin_2 N1/gate P1/gate 4925.89
+    Rout_0 out N1/drain 199.494
+    Rout_1 out P1/drain 300.558
+    ...
+    gfpex warnings:
+      1 pins on 1 net(s) cover less than 25 % of the tiles they short, so the resistance next to them may read low (issue #134); the smallest: 'gnd' of net 'gnd' (13.1 %). Tiles follow the narrowest metal, not the pins on them, so no setting refines them yet; treat these nets' resistances as lower bounds
 
 
-    File ~/Documents/GF_PDK/worktrees/skywater130-signoff-engines/.venv/lib/python3.12/site-packages/gfpex/pex.py:826, in ParasiticExtractor.extract(self, reference_circuit, layout_to_netlist, techfile, config)
-        820 left_off = {
-        821     problem: annotated_netlist.properties[problem]
-        822     for problem in ("missing_terminal_pins", "unmatched_terminals")
-        823     if annotated_netlist.properties.get(problem)
-        824 }
-        825 if left_off:
-    --> 826     raise ValueError(f"terminals left off the extracted network (net:terminal): {left_off}")
-        828 geometry_by_net = extraction_cache_get_or_build(  # the rasterization's, cached
-        829     extraction_cache.net_geometry_by_layout,
-        830     (id(layout_to_netlist), id(extraction_cache.layer_map)),
-       (...)    834     extraction_cache.layer_map,
-        835 )
-        836 statistics = pd.DataFrame(
-        837     [
-        838         {
-       (...)    847     ]
-        848 )
+    ~/Documents/GF_PDK/worktrees/skywater130-signoff-engines/.venv/lib/python3.12/site-packages/gfpex/pex.py:857: ChainedAssignmentError: A value is being set on a copy of a DataFrame or Series through chained assignment.
+    Such chained assignment never works to update the original DataFrame or Series, because the intermediate object on which we are setting values always behaves as a copy (due to Copy-on-Write).
+
+    Try using '.loc[row_indexer, col_indexer] = value' instead, to perform the assignment in a single step.
+
+    See the documentation for a more detailed explanation: https://pandas.pydata.org/pandas-docs/stable/user_guide/copy_on_write.html#chained-assignment
+    ~/Documents/GF_PDK/worktrees/skywater130-signoff-engines/.venv/lib/python3.12/site-packages/gfpex/pex.py:858: ChainedAssignmentError: A value is being set on a copy of a DataFrame or Series through chained assignment.
+    Such chained assignment never works to update the original DataFrame or Series, because the intermediate object on which we are setting values always behaves as a copy (due to Copy-on-Write).
+
+    Try using '.loc[row_indexer, col_indexer] = value' instead, to perform the assignment in a single step.
+
+    See the documentation for a more detailed explanation: https://pandas.pydata.org/pandas-docs/stable/user_guide/copy_on_write.html#chained-assignment
+    ~/Documents/GF_PDK/worktrees/skywater130-signoff-engines/.venv/lib/python3.12/site-packages/gfpex/profiling.py:118: ChainedAssignmentError: A value is being set on a copy of a DataFrame or Series through chained assignment.
+    Such chained assignment never works to update the original DataFrame or Series, because the intermediate object on which we are setting values always behaves as a copy (due to Copy-on-Write).
+
+    Try using '.loc[row_indexer, col_indexer] = value' instead, to perform the assignment in a single step.
+
+    See the documentation for a more detailed explanation: https://pandas.pydata.org/pandas-docs/stable/user_guide/copy_on_write.html#chained-assignment
 
 
-    ValueError: terminals left off the extracted network (net:terminal): {'missing_terminal_pins': 'gnd:gnd,in:in,out:out,vdd:vdd'}
+
+<div>
+<style scoped>
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>net</th>
+      <th>source</th>
+      <th>sink</th>
+      <th>resistance_ohm</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>0</th>
+      <td>gnd</td>
+      <td>gnd</td>
+      <td>N1/body</td>
+      <td>120.87</td>
+    </tr>
+    <tr>
+      <th>1</th>
+      <td>gnd</td>
+      <td>gnd</td>
+      <td>N1/source</td>
+      <td>199.70</td>
+    </tr>
+    <tr>
+      <th>2</th>
+      <td>gnd</td>
+      <td>N1/body</td>
+      <td>N1/source</td>
+      <td>320.54</td>
+    </tr>
+    <tr>
+      <th>3</th>
+      <td>in</td>
+      <td>in</td>
+      <td>N1/gate</td>
+      <td>163.83</td>
+    </tr>
+    <tr>
+      <th>4</th>
+      <td>in</td>
+      <td>in</td>
+      <td>P1/gate</td>
+      <td>163.83</td>
+    </tr>
+    <tr>
+      <th>5</th>
+      <td>in</td>
+      <td>N1/gate</td>
+      <td>P1/gate</td>
+      <td>316.78</td>
+    </tr>
+    <tr>
+      <th>6</th>
+      <td>out</td>
+      <td>out</td>
+      <td>N1/drain</td>
+      <td>199.49</td>
+    </tr>
+    <tr>
+      <th>7</th>
+      <td>out</td>
+      <td>out</td>
+      <td>P1/drain</td>
+      <td>300.56</td>
+    </tr>
+    <tr>
+      <th>8</th>
+      <td>out</td>
+      <td>N1/drain</td>
+      <td>P1/drain</td>
+      <td>500.05</td>
+    </tr>
+    <tr>
+      <th>9</th>
+      <td>vdd</td>
+      <td>vdd</td>
+      <td>P1/body</td>
+      <td>40.87</td>
+    </tr>
+    <tr>
+      <th>10</th>
+      <td>vdd</td>
+      <td>vdd</td>
+      <td>P1/source</td>
+      <td>300.91</td>
+    </tr>
+    <tr>
+      <th>11</th>
+      <td>vdd</td>
+      <td>P1/body</td>
+      <td>P1/source</td>
+      <td>341.73</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+
+
+<div>
+<style scoped>
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>total capacitance (fF)</th>
+    </tr>
+    <tr>
+      <th>net</th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>gnd</th>
+      <td>0.700</td>
+    </tr>
+    <tr>
+      <th>in</th>
+      <td>0.402</td>
+    </tr>
+    <tr>
+      <th>out</th>
+      <td>0.305</td>
+    </tr>
+    <tr>
+      <th>vdd</th>
+      <td>0.274</td>
+    </tr>
+  </tbody>
+</table>
+</div>
 
 
 ## 9. Simulation after layout
@@ -1226,22 +1418,72 @@ comparison.round(3)
 ```
 
 
-    ---------------------------------------------------------------------------
-
-    NameError                                 Traceback (most recent call last)
-
-    Cell In[14], line 5
-          1 signoff["post-layout within 10%"] = False  # until both simulations compare
-          2 # units: the deck it runs has the pre-layout deck's one .option scale (the extracted netlist brings no
-          3 # other), its transistors keep the schematic's W and L in um and only their model parameters, and the
-          4 # extracted R and C are plain values, which .option scale leaves alone
-    ----> 5 assert spice_deck(extracted_inverter, "dc").count(".option scale") == 1
-          6 assert_sizes_in_um(post_layout_spice)
-          7 assert all(
-          8     set(parameters) <= {"w", "l", "nf"}
 
 
-    NameError: name 'extracted_inverter' is not defined
+<div>
+<style scoped>
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>pre-layout</th>
+      <th>post-layout</th>
+      <th>change (%)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>trip_point_v</th>
+      <td>0.890</td>
+      <td>0.890</td>
+      <td>-0.018</td>
+    </tr>
+    <tr>
+      <th>swing_v</th>
+      <td>1.800</td>
+      <td>1.800</td>
+      <td>-0.000</td>
+    </tr>
+    <tr>
+      <th>bandwidth_mhz</th>
+      <td>253.456</td>
+      <td>229.222</td>
+      <td>-9.561</td>
+    </tr>
+    <tr>
+      <th>fall_delay_ps</th>
+      <td>77.341</td>
+      <td>84.612</td>
+      <td>9.402</td>
+    </tr>
+    <tr>
+      <th>rise_delay_ps</th>
+      <td>89.888</td>
+      <td>100.478</td>
+      <td>11.781</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+
+
+
+
+![png](inverter_design_flow_files/inverter_design_flow_26_1.png)
+
 
 
 ## 10. Sign-off summary
@@ -1286,26 +1528,13 @@ assert all(signoff.values()), signoff
     </tr>
     <tr>
       <th>PEX done</th>
-      <td>FAIL</td>
+      <td>PASS</td>
     </tr>
     <tr>
       <th>post-layout within 10%</th>
-      <td>FAIL</td>
+      <td>PASS</td>
     </tr>
   </tbody>
 </table>
 </div>
 
-
-
-    ---------------------------------------------------------------------------
-
-    AssertionError                            Traceback (most recent call last)
-
-    Cell In[15], line 3
-          1 summary = pd.Series(signoff, name="result").map({True: "PASS", False: "FAIL"})
-          2 display(summary.to_frame())
-    ----> 3 assert all(signoff.values()), signoff
-
-
-    AssertionError: {'DRC clean': True, 'LVS clean': True, 'PEX done': False, 'post-layout within 10%': False}

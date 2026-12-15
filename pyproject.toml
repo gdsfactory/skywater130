@@ -15,6 +15,10 @@ dependencies = [
   "doroutes",
   "gdsfactoryplus",
   "gdsfactory~=9.48.0",
+  "gflvs>=0.4.1",
+  "gfpex>=0.5.0",
+  "gfschema>=0.2.0",
+  "oxymorph",
   "PySpice",
   "python-dotenv>=1.2.1"
 ]
@@ -43,11 +47,9 @@ docs = [
   "mkdocstrings[python]>=0.27.0",
   "zensical>=0.0.40,<0.2.0"
 ]
-pex = ["gfpex>=0.4.1", "gfschema>=0.2.0"]
-lvs = ["gflvs>=0.3.2", "gfschema>=0.2.0", "oxymorph>=0.1.0"]
 # inverter design tutorial (notebooks/inverter_design_tutorial.ipynb): schematic, simulation, DRC, LVS, PEX
 # TODO: vacask-bin and fabcheck are not used by the inverter notebook (ngspice + drcgen); drop them if nothing else needs them
-tutorial = ["sky130[lvs,pex]", "fabcheck", "vacask-bin", "pandas", "matplotlib", "jupyter", "nbconvert[webpdf]"]
+tutorial = ["fabcheck", "vacask-bin", "pandas", "matplotlib", "jupyter", "nbconvert[webpdf]"]
 
 [tool.codespell]
 ignore-words-list = "ba,donot,fpr,nd,ro,schem,te"
@@ -209,25 +211,14 @@ showcontent = true
 [tool.uv]
 # 7-day dependency cooldown (semgrep uv-missing-dependency-cooldown).
 exclude-newer = "7 days"
-# First-party GF+ packages from the private index carry no upload date, so the cooldown cannot apply to them.
-exclude-newer-package = { gflvs = false, gfschema = false, oxymorph = false }
-# gflvs (`lvs` extra) needs kfnetlist main (0.4.x, protobuf>=7.36) and numpy>=2.5.1. These lift circulax's
+# The sign-off engines are released together with this PDK's rules, so they skip the cooldown.
+exclude-newer-package = { gflvs = false, gfpex = false, gfschema = false, oxymorph = false }
+# gflvs needs kfnetlist main (0.4.x, protobuf>=7.36) and numpy>=2.5.1. These lift circulax's
 # kfnetlist<0.4 pin, vlsir's protobuf cap and tidy3d's numpy<2.5 cap for the whole project; protobuf>=7.36
-# also covers CVE-2026-0994. oxymorph>=0.1.0 keeps the private-index build over gflvs's own git source (0.0.0).
-override-dependencies = ["protobuf>=7.36", "kfnetlist>=0.4.1", "numpy>=2.5.1", "oxymorph>=0.1.0"]
-
-# GDSFactory+ private registry. Credentials come from the environment:
-# UV_INDEX_GFP_PRIVATE_USERNAME=user, UV_INDEX_GFP_PRIVATE_PASSWORD=<GF+ API key>.
-[[tool.uv.index]]
-explicit = true
-name = "gfp-private"
-url = "https://api.gdsfactory.com/api/portal/v1/packages/pypi/01660aaf-92f9-42a7-bd2d-0df7de79ce8b/simple"
+# also covers CVE-2026-0994.
+override-dependencies = ["protobuf>=7.36", "kfnetlist>=0.4.1", "numpy>=2.5.1"]
 
 [tool.uv.sources]
-gflvs = { index = "gfp-private" }
-gfpex = { index = "gfp-private" }
-gfschema = { index = "gfp-private" }
 sky130 = { workspace = true }
 # kfnetlist main (0.4.x) for kfactory/gdsfactoryplus; see override-dependencies above
 kfnetlist = { git = "https://github.com/gdsfactory/kfnetlist.git", rev = "main" }
-oxymorph = { index = "gfp-private" }

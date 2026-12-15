@@ -5,13 +5,11 @@ from __future__ import annotations
 from itertools import pairwise
 from pathlib import Path
 
-import pytest
+import gfpex
+import gfschema
 
-gfpex = pytest.importorskip("gfpex")
-gfschema = pytest.importorskip("gfschema")
-
-from sky130.layers import LAYER  # noqa: E402
-from sky130.pex.rules import DEFAULT_PEX_RULES_CONFIG as CFG  # noqa: E402
+from sky130.layers import LAYER
+from sky130.pex.rules import DEFAULT_PEX_RULES_CONFIG as CFG
 
 # Magic's implicit p-well (the substrate under everything without an nwell). The overlap and side-overlap tables
 # carried over from gf-pex reference it, but no LayerInfo defines it.
