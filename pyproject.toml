@@ -219,6 +219,6 @@ exclude-newer-package = { gflvs = false, gfpex = false, gfschema = false, oxymor
 override-dependencies = ["protobuf>=7.36", "kfnetlist>=0.4.1", "numpy>=2.5.1"]
 
 [tool.uv.sources]
-sky130 = { workspace = true }
 # kfnetlist main (0.4.x) for kfactory/gdsfactoryplus; see override-dependencies above
 kfnetlist = { git = "https://github.com/gdsfactory/kfnetlist.git", rev = "main" }
+sky130 = { workspace = true }

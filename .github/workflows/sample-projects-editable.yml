@@ -4,6 +4,13 @@ on:
   push:
     branches: [main]
   pull_request:
+    paths-ignore:
+      - '.github/ISSUE_TEMPLATE/**'
+      - '.github/dependabot.yml'
+      - '.github/pull_request_template.md'
+      - 'AGENTS.md'
+      - 'CLAUDE.md'
+      - 'docs/**/*.md'
 
 permissions:
   contents: read

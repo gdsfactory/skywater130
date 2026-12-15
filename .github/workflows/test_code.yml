@@ -15,3 +15,17 @@ jobs:
     permissions:
       contents: read
     uses: doplaydo/pdk-ci-workflow-public/.github/workflows/test_coverage.yml@main
+  model-checks:
+    uses: doplaydo/pdk-ci-workflow-public/.github/workflows/model_regression.yml@main
+    with:
+      enforce-model-metadata: ${{ vars.ENFORCE_MODEL_METADATA == 'true' }}
+    secrets:
+      GFP_API_KEY: ${{ secrets.GFP_API_KEY }}
+  model-regression:
+    needs: [test, model-checks]
+    if: ${{ !cancelled() }}
+    permissions:
+      contents: read
+    uses: doplaydo/pdk-ci-workflow-public/.github/workflows/model_test_results.yml@main
+    with:
+      checks-result: ${{ needs.model-checks.result }}
