@@ -22,20 +22,20 @@ jobs:
       - name: Check for the private index credentials
         id: token
         env:
-          TOKEN: ${{ secrets.UV_INDEX_GFP_PRIVATE_PASSWORD }}
+          TOKEN: ${{ secrets.DEVPI_PASSWORD }}
         run: |
           if [ -n "$TOKEN" ]; then
             echo "available=true" >> "$GITHUB_OUTPUT"
           else
-            echo "::warning::UV_INDEX_GFP_PRIVATE_PASSWORD is not available (fork or Dependabot PR?), so the gflvs LVS tests are skipped"
+            echo "::warning::DEVPI_PASSWORD is not available (fork or Dependabot PR?), so the gflvs LVS tests are skipped"
           fi
       - name: Install with the lvs extra
         if: steps.token.outputs.available == 'true'
         # gflvs, gfschema and oxymorph come from the GDSFactory+ private index (gfp-private in pyproject.toml);
         # its credentials live only in this step, not in the test step
         env:
-          UV_INDEX_GFP_PRIVATE_USERNAME: ${{ secrets.UV_INDEX_GFP_PRIVATE_USERNAME }}
-          UV_INDEX_GFP_PRIVATE_PASSWORD: ${{ secrets.UV_INDEX_GFP_PRIVATE_PASSWORD }}
+          UV_INDEX_GFP_PRIVATE_USERNAME: ${{ secrets.DEVPI_USERNAME }}
+          UV_INDEX_GFP_PRIVATE_PASSWORD: ${{ secrets.DEVPI_PASSWORD }}
         run: uv sync --extra dev --extra lvs
       - name: Run LVS tests
         if: steps.token.outputs.available == 'true'

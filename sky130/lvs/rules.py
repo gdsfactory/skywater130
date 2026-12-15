@@ -31,9 +31,11 @@ from gflvs import (
     LVS_EQUIVALENT_TERMINALS_PROPERTY,
     ElectricalConnectivityPolicies,
     ElectricalDeviceExtractionConfig,
+    LayerPurpose,
     LvsConfig,
     LvsRunMode,
     NetlistTracerConfig,
+    PdkLayer,
     passthrough_template_from_name,
 )
 from gflvs.geometry import geometry_computed_layer_leaf_layers
@@ -215,9 +217,6 @@ LAYER_CONNECTIVITY: dict[LayerKey, list[LayerKey]] = connectivity(
         (LAYER.licon1, LAYER.li1, LAYER.mcon),
         # added mcon-met1: the PDK chain stops at mcon, cutting li1 off from met1
         (LAYER.li1, LAYER.mcon, LAYER.met1),
-        # a met1pin shape joins the met1 it sits on, so a top-level pin declared on met1pin lands on its net
-        # (gflvs builds pins only from traced pin layers; the sky130 KLayout deck attaches met1 labels instead)
-        (LAYER.met1, LAYER.met1pin, LAYER.met1),
         (LAYER.met1, LAYER.via, LAYER.met2),
         (LAYER.met2, LAYER.via2, LAYER.met3),
         # TODO(https://github.com/gdsfactory/skywater130/issues/296): via3 inside capm (via4 inside cap2m) shorts the MIM plates here;
@@ -227,6 +226,13 @@ LAYER_CONNECTIVITY: dict[LayerKey, list[LayerKey]] = connectivity(
         # well/implant pairs (nwell-dnwell/nsdm, pwell/hvtp-pwbm, hvi/ldntm/hvntm-poly) dropped:
         # not conductors, and hvi-poly would merge every gate under HVI
     ]
+)
+
+# top-level pins: an (n,16) pin box named by an (n,5) label lands on the traced layers of number n
+# (li1 67/20 and mcon 67/44 for li1pin); pin layers are logical and never traced
+PIN_LAYERS: tuple[PdkLayer, ...] = tuple(
+    PdkLayer(*getattr(LAYER, f"{metal}pin"), LayerPurpose.PIN)
+    for metal in ("li1", "met1", "met2", "met3", "met4", "met5")
 )
 
 # ── Templates ───────────────────────────────────────────────────────
@@ -545,6 +551,7 @@ def build_lvs_config() -> LvsConfig:
             if ENABLE_ELECTRICAL_TRACING
             else frozenset(),
             layer_connectivity=LAYER_CONNECTIVITY,
+            pin_layers=PIN_LAYERS if ENABLE_ELECTRICAL_TRACING else (),
         ),
         electrical_device_extraction_config=ElectricalDeviceExtractionConfig(
             galvanic_drawing_layers=extraction_layers,
