@@ -25,7 +25,6 @@ oxymorph = "2026-12-16T00:00:00Z"
 
 [manifest]
 overrides = [
-    { name = "kfnetlist", git = "https://github.com/gdsfactory/kfnetlist.git?rev=main" },
     { name = "numpy", specifier = ">=2.5.1" },
     { name = "protobuf", specifier = ">=7.36" },
 ]
@@ -2264,13 +2263,14 @@ ipy = [
 
 [[package]]
 name = "kfnetlist"
-version = "0.4.2"
-source = { git = "https://github.com/gdsfactory/kfnetlist.git?rev=main#e596bb5c7e925bb94fd1750052b25941a4874af6" }
-dependencies = [
-    { name = "lark" },
-    { name = "protobuf" },
-    { name = "pydantic" },
-    { name = "pydantic-yaml" },
+version = "0.3.0"
+source = { registry = "https://pypi.org/simple" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/88/b1/cd72a12925b9052fdaf4fc62380185f14a00224897d04f8e877b451532a3/kfnetlist-0.3.0-cp312-abi3-macosx_10_12_x86_64.whl", hash = "sha256:9de05c5c83732177e2d4e566bfb65f6715dbcf35fff9bbb2b4cabb7d4f612481", size = 668425, upload-time = "2026-09-14T21:05:23.608Z" },
+    { url = "https://files.pythonhosted.org/packages/85/ee/f366ebd2e2374d01f2479c463b30488ad0f2b010507acd79377128b1cc43/kfnetlist-0.3.0-cp312-abi3-macosx_11_0_arm64.whl", hash = "sha256:3f41f7177e0c7773568e14b736f0470a5ef433440c43d77b65922b17e830dfdf", size = 629427, upload-time = "2026-09-14T21:05:25.232Z" },
+    { url = "https://files.pythonhosted.org/packages/f8/c1/a1023a0b9129c3be0ad2b7775bec33c9ef3d2c5265eeedaa9f64562916e8/kfnetlist-0.3.0-cp312-abi3-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:00c11091ae2540721693d94978a23da3ad1c7917632e59ad7452e288e2da1df3", size = 665143, upload-time = "2026-09-14T21:05:26.851Z" },
+    { url = "https://files.pythonhosted.org/packages/26/7e/31b9757d2bd8bc77a23de6db02433598f5aecd84fde686ead66f1ebb2761/kfnetlist-0.3.0-cp312-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:f58f2181c27c5772b9505c08102f0116ebf0aa4fafb2c853bfc614fe3b973507", size = 692158, upload-time = "2026-09-14T21:05:28.193Z" },
+    { url = "https://files.pythonhosted.org/packages/67/a5/876b8abc58b000cd5f5498356cbf68f3632175f290e68dec1ab024c75fd8/kfnetlist-0.3.0-cp312-abi3-win_amd64.whl", hash = "sha256:584a19515f3daf0ee5f2cf899095ca7723bc4ac686931147cc0cee4910a31f6d", size = 567636, upload-time = "2026-09-14T21:05:29.598Z" },
 ]
 
 [[package]]
@@ -4097,21 +4097,6 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/68/ca/31c57507b13119d7d3cfa1576dad2911a4861e3be07b579395f4e9d393f9/pydantic_settings-2.15.0.tar.gz", hash = "sha256:694b793e84f766ba76a90ebdefc01d0a9a045dab0382bee70393da93712ad117", size = 261253, upload-time = "2026-08-07T09:24:57.419Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/30/a4/2bffa9f8e804325a09867f0e9d30795c80ea9f8d62560bd1b6ad6220eb2f/pydantic_settings-2.15.0-py3-none-any.whl", hash = "sha256:0ba092c291c94baceb5eff768aa0d56400a457585bc0175925a5a5510303da42", size = 69413, upload-time = "2026-08-07T09:24:55.839Z" },
-]
-
-[[package]]
-name = "pydantic-yaml"
-version = "1.8.1"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "pydantic" },
-    { name = "pydantic-core" },
-    { name = "ruamel-yaml" },
-    { name = "typing-extensions" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/55/27/3fd319e3cd0bb1b26222ea9e85a797175993bac0e9c1250ed3b8de41b1bc/pydantic_yaml-1.8.1.tar.gz", hash = "sha256:96803729cc8da863be6b57e988dcec8fbfd57002b33e6598be8a5c299e12e20b", size = 21171, upload-time = "2026-12-06T11:49:33.958Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/ca/55/e361435ba67484509f59bbb2d2bd4803e55f5686a120e5635f080882df3c/pydantic_yaml-1.8.1-py3-none-any.whl", hash = "sha256:4ef7de9c34386d24ba3694d041f8e4897857535d498ff0f34b0f868a1f506bd1", size = 18491, upload-time = "2026-12-06T11:49:32.951Z" },
 ]
 
 [[package]]

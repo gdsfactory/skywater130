@@ -213,12 +213,9 @@ showcontent = true
 exclude-newer = "7 days"
 # Admit the sign-off engines' 2026-12-15 PyPI releases during the cooldown; remove after 2026-12-22.
 exclude-newer-package = { gflvs = "2026-12-16T00:00:00Z", gfpex = "2026-12-16T00:00:00Z", gfschema = "2026-12-16T00:00:00Z", oxymorph = "2026-12-16T00:00:00Z" }
-# gflvs needs kfnetlist main (0.4.x, protobuf>=7.36) and numpy>=2.5.1. These lift circulax's
-# kfnetlist<0.4 pin, vlsir's protobuf cap and tidy3d's numpy<2.5 cap for the whole project; protobuf>=7.36
+# gflvs needs protobuf>=7.35.1 (gfschema) and numpy>=2.5.1. These lift vlsir's protobuf cap and tidy3d's numpy<2.5 cap for the whole project; protobuf>=7.36
 # also covers CVE-2026-0994.
-override-dependencies = ["protobuf>=7.36", "kfnetlist>=0.4.1", "numpy>=2.5.1"]
+override-dependencies = ["protobuf>=7.36", "numpy>=2.5.1"]
 
 [tool.uv.sources]
-# kfnetlist main (0.4.x) for kfactory/gdsfactoryplus; see override-dependencies above
-kfnetlist = { git = "https://github.com/gdsfactory/kfnetlist.git", rev = "main" }
 sky130 = { workspace = true }
