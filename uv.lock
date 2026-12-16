@@ -18,10 +18,10 @@ exclude-newer = "0001-01-01T00:00:00Z" # This has no effect and is included for 
 exclude-newer-span = "P7D"
 
 [options.exclude-newer-package]
-gflvs = false
-gfpex = false
-gfschema = false
-oxymorph = false
+gflvs = "2026-12-16T00:00:00Z"
+gfpex = "2026-12-16T00:00:00Z"
+gfschema = "2026-12-16T00:00:00Z"
+oxymorph = "2026-12-16T00:00:00Z"
 
 [manifest]
 overrides = [
