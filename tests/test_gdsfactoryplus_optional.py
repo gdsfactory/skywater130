@@ -19,7 +19,11 @@ def test_pyproject_gdsfactoryplus_only_in_its_extra() -> None:
         for r in reqs
     )
     assert not any("gdsfactoryplus" in r for r in data["project"]["dependencies"])
-    assert "sky130[gdsfactoryplus]" in data["dependency-groups"]["dev"]
+    assert not any(
+        "gdsfactoryplus" in r
+        for group in data.get("dependency-groups", {}).values()
+        for r in group
+    )
 
 
 def test_other_extras_have_no_proprietary_packages() -> None:
@@ -27,6 +31,18 @@ def test_other_extras_have_no_proprietary_packages() -> None:
         "uv export --frozen --no-dev --all-extras --no-extra gdsfactoryplus"
         " --no-hashes --no-emit-project"
     )
+    out = subprocess.run(
+        cmd.split(), cwd=ROOT, capture_output=True, text=True, check=True
+    )
+    assert not [
+        ln
+        for ln in out.stdout.splitlines()
+        if ln.startswith(("gdsfactoryplus", "gsim"))
+    ]
+
+
+def test_default_closure_has_no_proprietary_packages() -> None:
+    cmd = "uv export --frozen --no-hashes --no-emit-project"
     out = subprocess.run(
         cmd.split(), cwd=ROOT, capture_output=True, text=True, check=True
     )

@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 requires = ["hatchling"]
 
 [dependency-groups]
-dev = ["sky130[gdsfactoryplus]"]
+dev = []
 
 [project]
 authors = [{ name = "gdsfactory", email = "contact@gdsfactory.com" }]

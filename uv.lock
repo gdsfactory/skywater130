@@ -4946,11 +4946,6 @@ gdsfactoryplus = [
     { name = "gdsfactoryplus" },
 ]
 
-[package.dev-dependencies]
-dev = [
-    { name = "sky130", extra = ["gdsfactoryplus"] },
-]
-
 [package.metadata]
 requires-dist = [
     { name = "doroutes" },
@@ -4974,7 +4969,7 @@ requires-dist = [
 provides-extras = ["dev", "docs", "gdsfactoryplus"]
 
 [package.metadata.requires-dev]
-dev = [{ name = "sky130", extras = ["gdsfactoryplus"] }]
+dev = []
 
 [[package]]
 name = "soupsieve"

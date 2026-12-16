@@ -61,7 +61,7 @@ uv venv --python 3.12
 uv sync --extra docs --extra dev
 ```
 
-`uv sync` installs the dev group, which pulls the `gdsfactoryplus` extra for the GF+ CI tooling (`gfp`).
+`uv sync` / `make install` does not install the `gdsfactoryplus` extra; run `uv sync --extra gdsfactoryplus` to use `gfp` locally.
 
 ## Pre-commit
 
