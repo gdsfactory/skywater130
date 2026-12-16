@@ -4,6 +4,9 @@
 build-backend = "hatchling.build"
 requires = ["hatchling"]
 
+[dependency-groups]
+dev = ["gdsfactoryplus"]
+
 [project]
 authors = [{ name = "gdsfactory", email = "contact@gdsfactory.com" }]
 classifiers = [
@@ -13,7 +16,6 @@ classifiers = [
 ]
 dependencies = [
   "doroutes",
-  "gdsfactoryplus",
   "gdsfactory~=9.48.0",
   "PySpice",
   "python-dotenv>=1.2.1"
