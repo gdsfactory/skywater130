@@ -4971,7 +4971,7 @@ requires-dist = [
     { name = "python-dotenv", specifier = ">=1.2.1" },
     { name = "zensical", marker = "extra == 'docs'", specifier = ">=0.0.40,<0.2.0" },
 ]
-provides-extras = ["gdsfactoryplus", "dev", "docs"]
+provides-extras = ["dev", "docs", "gdsfactoryplus"]
 
 [package.metadata.requires-dev]
 dev = [{ name = "sky130", extras = ["gdsfactoryplus"] }]

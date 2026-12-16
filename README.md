@@ -40,7 +40,7 @@ powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | ie
 
 ### Installation for users
 
-Use python 3.11, 3.12 or 3.13. We recommend [VSCode](https://code.visualstudio.com/) as an IDE.
+Use python 3.12 or newer. We recommend [VSCode](https://code.visualstudio.com/) as an IDE.
 
 ```bash
 uv pip install sky130 --upgrade           # the PDK; never installs gdsfactoryplus
@@ -56,7 +56,7 @@ Then you can install with:
 
 ```bash
 git clone https://github.com/gdsfactory/skywater130.git
-cd sky130
+cd skywater130
 make install
 uv venv --python 3.12
 uv sync --extra docs --extra dev
