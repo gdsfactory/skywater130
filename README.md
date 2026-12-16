@@ -6,7 +6,6 @@ SkyWater's SKY130 is a fully open-source 130nm CMOS process (with Google) — no
 [![Docs](https://github.com/gdsfactory/skywater130/actions/workflows/pages.yml/badge.svg)](https://github.com/gdsfactory/skywater130/actions/workflows/pages.yml)
 [![Tests](https://github.com/gdsfactory/skywater130/actions/workflows/test_code.yml/badge.svg)](https://github.com/gdsfactory/skywater130/actions/workflows/test_code.yml)
 [![DRC](https://github.com/gdsfactory/skywater130/raw/badges/drc.svg)](https://github.com/gdsfactory/skywater130/actions/workflows/drc.yml)
-[![Model Regression](https://github.com/gdsfactory/skywater130/actions/workflows/model_regression.yml/badge.svg)](https://github.com/gdsfactory/skywater130/actions/workflows/model_regression.yml)
 [![Test Coverage](https://github.com/gdsfactory/skywater130/raw/badges/coverage.svg)](https://github.com/gdsfactory/skywater130/actions/workflows/test_coverage.yml)
 [![Model Coverage](https://github.com/gdsfactory/skywater130/raw/badges/model_coverage.svg)](https://github.com/gdsfactory/skywater130/actions/workflows/model_coverage.yml)
 [![Issues](https://github.com/gdsfactory/skywater130/raw/badges/issues.svg)](https://github.com/gdsfactory/skywater130/issues)
@@ -40,10 +39,11 @@ powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | ie
 
 ### Installation for users
 
-Use python 3.11, 3.12 or 3.13. We recommend [VSCode](https://code.visualstudio.com/) as an IDE.
+Use python 3.12 or newer. We recommend [VSCode](https://code.visualstudio.com/) as an IDE.
 
-```
-uv pip install sky130 --upgrade
+```bash
+uv pip install sky130 --upgrade           # the PDK; never installs gdsfactoryplus
+uv pip install "sky130[gdsfactoryplus]"   # opt-in: GDSFactory+ integration (proprietary SDK, Python 3.12 wheels)
 ```
 
 Then you need to restart Klayout to make sure the new technology installed appears.
@@ -55,11 +55,13 @@ Then you can install with:
 
 ```bash
 git clone https://github.com/gdsfactory/skywater130.git
-cd sky130
+cd skywater130
 make install
 uv venv --python 3.12
 uv sync --extra docs --extra dev
 ```
+
+`uv sync` / `make install` does not install the `gdsfactoryplus` extra; run `uv sync --extra gdsfactoryplus` to use `gfp` locally.
 
 ## Pre-commit
 
