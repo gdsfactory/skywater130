@@ -4942,16 +4942,20 @@ docs = [
     { name = "nbconvert" },
     { name = "zensical" },
 ]
+gdsfactoryplus = [
+    { name = "gdsfactoryplus" },
+]
 
 [package.dev-dependencies]
 dev = [
-    { name = "gdsfactoryplus" },
+    { name = "sky130", extra = ["gdsfactoryplus"] },
 ]
 
 [package.metadata]
 requires-dist = [
     { name = "doroutes" },
     { name = "gdsfactory", specifier = "~=9.48.0" },
+    { name = "gdsfactoryplus", marker = "extra == 'gdsfactoryplus'" },
     { name = "jupyter", marker = "extra == 'docs'" },
     { name = "mkdocs-material", marker = "extra == 'docs'" },
     { name = "mkdocs-with-pdf", marker = "extra == 'docs'" },
@@ -4967,10 +4971,10 @@ requires-dist = [
     { name = "python-dotenv", specifier = ">=1.2.1" },
     { name = "zensical", marker = "extra == 'docs'", specifier = ">=0.0.40,<0.2.0" },
 ]
-provides-extras = ["dev", "docs"]
+provides-extras = ["gdsfactoryplus", "dev", "docs"]
 
 [package.metadata.requires-dev]
-dev = [{ name = "gdsfactoryplus" }]
+dev = [{ name = "sky130", extras = ["gdsfactoryplus"] }]
 
 [[package]]
 name = "soupsieve"

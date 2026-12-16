@@ -42,8 +42,9 @@ powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | ie
 
 Use python 3.11, 3.12 or 3.13. We recommend [VSCode](https://code.visualstudio.com/) as an IDE.
 
-```
-uv pip install sky130 --upgrade
+```bash
+uv pip install sky130 --upgrade           # the PDK; never installs gdsfactoryplus
+uv pip install "sky130[gdsfactoryplus]"   # opt-in: GDSFactory+ integration (proprietary SDK, Python 3.12 wheels)
 ```
 
 Then you need to restart Klayout to make sure the new technology installed appears.
@@ -60,6 +61,8 @@ make install
 uv venv --python 3.12
 uv sync --extra docs --extra dev
 ```
+
+`uv sync` installs the dev group, which pulls the `gdsfactoryplus` extra for the GF+ CI tooling (`gfp`).
 
 ## Pre-commit
 
