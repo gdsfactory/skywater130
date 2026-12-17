@@ -101,3 +101,13 @@ version.regex = '''  (?P<major>\d+)
   \.
   (?P<patch>\d+)
   '''
+
+[tool.uv]
+# 7-day dependency cooldown (semgrep uv-missing-dependency-cooldown); the PDK's sign-off engines skip it.
+exclude-newer = "7 days"
+# The sign-off engines skip the cooldown: next to PyPI, CI also resolves them from the GF+ index, whose files
+# carry no publish time, so a dated cutoff would reject them.
+exclude-newer-package = { gflvs = false, gfpex = false, gfschema = false, oxymorph = false }
+# The PDK depends on gflvs, which needs protobuf>=7.35.1; gdsfactoryplus pulls vlsir 7, which caps protobuf below 5
+# but runs on 7.x. The PDK's own pyproject carries the same overrides.
+override-dependencies = ["protobuf>=7.36", "numpy>=2.5.1"]

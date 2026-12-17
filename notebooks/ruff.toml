@@ -1,0 +1,3 @@
+# Notebook code must fit the PDF page width (webpdf clips lines past ~79 characters).
+extend = "../pyproject.toml"
+line-length = 79
