@@ -1,11 +1,18 @@
 """gdsfactoryplus is an opt-in extra: a plain install never pulls it."""
 
+import shutil
 import subprocess
 import sys
 import tomllib
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).parent.parent
+
+requires_uv = pytest.mark.skipif(
+    shutil.which("uv") is None, reason="uv is not installed"
+)
 
 
 def test_pyproject_gdsfactoryplus_only_in_its_extra() -> None:
@@ -26,6 +33,7 @@ def test_pyproject_gdsfactoryplus_only_in_its_extra() -> None:
     )
 
 
+@requires_uv
 def test_other_extras_have_no_proprietary_packages() -> None:
     cmd = (
         "uv export --frozen --no-dev --all-extras --no-extra gdsfactoryplus"
@@ -41,6 +49,7 @@ def test_other_extras_have_no_proprietary_packages() -> None:
     ]
 
 
+@requires_uv
 def test_default_closure_has_no_proprietary_packages() -> None:
     cmd = "uv export --frozen --no-hashes --no-emit-project"
     out = subprocess.run(
