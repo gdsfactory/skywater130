@@ -1,0 +1,17 @@
+info: {}
+name: bulk_tap_Dp_W1_RCS0p17_IEOT0p125_IMW0p38_LEOL0p08_LS0p1_e4865839
+settings:
+  doping: p
+  rules:
+    contact_size: 0.17
+    implant_enclosure_of_tap: 0.125
+    implant_min_width: 0.38
+    li1_enclosure_of_licon: 0.08
+    licon_space: 0.17
+    mcon_space: 0.19
+    met1_enclosure_of_mcon: 0.06
+    met1_min_area: 0.083
+    nwell_enclosure_of_tap: 0.18
+    nwell_min_width: 0.84
+    tap_enclosure_of_licon: 0.12
+  width: 1

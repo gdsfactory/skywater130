@@ -26,6 +26,9 @@ ngspice:
 test:
 	uv run pytest -s -n logical
 
+test-pex:
+	uv run pytest tests/test_pex_sky130.py -v
+
 test-force: install
 	uv run pytest -s -n logical --force-regen
 
@@ -64,7 +67,7 @@ tech:
 nbdocs:
 	rm -rf docs/intro.md docs/rc_filter_analysis.md \
 		docs/intro_files docs/rc_filter_analysis_files docs/notebooks/*.md
-	find notebooks -maxdepth 1 -mindepth 1 -name "*.ipynb" | sort | \
+	find notebooks -maxdepth 1 -mindepth 1 -name "*.ipynb" ! -name "inverter_design_tutorial.ipynb" | sort | \
 		xargs -P4 -I{} uv run --extra docs jupyter nbconvert \
 			--execute --to markdown --embed-images {} --output-dir docs
 	uv run python docs/hooks.py docs/intro.md docs/rc_filter_analysis.md
@@ -87,4 +90,4 @@ docs-serve: nbdocs
 update-changelog:
 	claude -p "remove links and make a user friendly changelog from @CHANGELOG.md to @docs/changelog.md"
 
-.PHONY: drc drc-sample doc docs docs-pdf build update-changelog
+.PHONY: drc drc-sample doc docs docs-pdf build update-changelog test-pex

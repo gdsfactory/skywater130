@@ -17,6 +17,10 @@ classifiers = [
 dependencies = [
   "doroutes",
   "gdsfactory~=9.48.0",
+  "gflvs>=0.4.1",
+  "gfpex>=0.5.0",
+  "gfschema>=0.2.0",
+  "oxymorph",
   "PySpice",
   "python-dotenv>=1.2.1"
 ]
@@ -46,6 +50,9 @@ docs = [
   "zensical>=0.0.40,<0.2.0"
 ]
 gdsfactoryplus = ["gdsfactoryplus"]
+# inverter design tutorial (notebooks/inverter_design_tutorial.ipynb): schematic, simulation, DRC, LVS, PEX
+# TODO: vacask-bin and fabcheck are not used by the inverter notebook (ngspice + drcgen); drop them if nothing else needs them
+tutorial = ["fabcheck", "vacask-bin", "pandas", "matplotlib", "jupyter", "nbconvert[webpdf]"]
 
 [tool.codespell]
 ignore-words-list = "ba,donot,fpr,nd,ro,schem,te"
@@ -85,6 +92,8 @@ strict = true
 [tool.pytest.ini_options]
 # addopts = --tb=no
 # addopts = '--tb=short'
+addopts = ["--ignore=sky130/lvs", "--ignore=sky130/pex"]  # python_files collects sky130/*.py; rules.py import gflvs/gfpex
+markers = ["slow: long-running tests (deselect with -m 'not slow')"]
 python_files = ["sky130/*.py", "tests/*.py"]
 testpaths = ["sky130", "tests"]
 
@@ -201,3 +210,15 @@ showcontent = true
 directory = "fixed"
 name = "Fixed"
 showcontent = true
+
+[tool.uv]
+# 7-day dependency cooldown (semgrep uv-missing-dependency-cooldown).
+exclude-newer = "7 days"
+# Admit the sign-off engines' 2026-12-15 PyPI releases during the cooldown; remove after 2026-12-22.
+exclude-newer-package = { gflvs = "2026-12-16T00:00:00Z", gfpex = "2026-12-16T00:00:00Z", gfschema = "2026-12-16T00:00:00Z", oxymorph = "2026-12-16T00:00:00Z" }
+# gflvs needs protobuf>=7.35.1 (gfschema) and numpy>=2.5.1. These lift vlsir's protobuf cap and tidy3d's numpy<2.5 cap for the whole project; protobuf>=7.36
+# also covers CVE-2026-0994.
+override-dependencies = ["protobuf>=7.36", "numpy>=2.5.1"]
+
+[tool.uv.sources]
+sky130 = { workspace = true }
