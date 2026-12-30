@@ -31,6 +31,7 @@ from sky130.pcells.resistors import (
     sky130_fd_pr__res_high_po_0p35,
 )
 from sky130.pcells.via_generator import via_generator
+from sky130.pcells.vias import via_m1_m2
 from sky130.pcells.waveguides import (
     bend_metal1,
     bend_metal2,
@@ -85,6 +86,7 @@ __all__ = [
     "straight_metal4",
     "straight_metal5",
     "via_generator",
+    "via_m1_m2",
     "waypoint",
     "wire_corner",
     "wire_corner45",
