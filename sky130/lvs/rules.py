@@ -502,7 +502,6 @@ PARAMETER_EXTRACTORS: dict[tuple[str, str], Callable[[Polygons, float], float]] 
 }
 
 # routing cells (by pcell name) traced through, never device-extracted
-# TODO(https://github.com/gdsfactory/skywater130/issues/296): via_m1_m2 is not exported from sky130.pcells
 PASSTHROUGH_TEMPLATES: list[DeviceTemplate] = [
     passthrough_template_from_name(name)
     for name in ("via_generator", "via_m1_m2", "contact_array")

@@ -60,3 +60,16 @@ def test_port_orientations_manhattan(component_name: str) -> None:
                 f"Port {port.name} of {component_name} has non-manhattan "
                 f"orientation {port.orientation} degrees."
             )
+
+
+def test_via_m1_m2_exported() -> None:
+    """Ensure via_m1_m2 is exported from sky130.pcells and registered in PDK.cells."""
+    import sky130
+    from sky130 import pcells
+
+    assert "via_m1_m2" in pcells.__all__
+    assert hasattr(pcells, "via_m1_m2")
+    assert "via_m1_m2" in sky130.PDK.cells
+    assert sky130.PDK.cells["via_m1_m2"] is pcells.via_m1_m2
+    c = pcells.via_m1_m2()
+    assert len(c.ports) == 2
