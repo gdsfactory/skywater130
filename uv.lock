@@ -1407,12 +1407,13 @@ wheels = [
 
 [[package]]
 name = "gdsfactoryplus"
-version = "2.2.492"
+version = "2.4.622"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "circulax" },
     { name = "doroutes" },
     { name = "elvis-lvs" },
+    { name = "fabcheck" },
     { name = "gdsfactory" },
     { name = "gsim", marker = "platform_machine != 'aarch64' or sys_platform != 'linux'" },
     { name = "httpx" },
@@ -1425,12 +1426,13 @@ dependencies = [
     { name = "sax" },
     { name = "typer" },
     { name = "vlsirtools" },
+    { name = "vtk", marker = "platform_machine != 'aarch64' or sys_platform != 'linux'" },
 ]
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/8a/4a/014a46fbc2206aeaad3e6ee52dfa4c6c2f5fa821a18a2293d9004372f971/gdsfactoryplus-2.2.492-cp312-cp312-macosx_11_0_universal2.whl", hash = "sha256:d0d27557f9464890b5068823a4da6618ad7744d3a8c77bd10144300691c3bbe3", size = 2750585, upload-time = "2026-10-22T10:33:13.581Z" },
-    { url = "https://files.pythonhosted.org/packages/f8/e4/66044ed76f45688b9b6e42a217b280b4fdb67de196d732b14ed54076640b/gdsfactoryplus-2.2.492-cp312-cp312-manylinux_2_28_aarch64.whl", hash = "sha256:f4825f183bf279bb2a96701ac9e1f61a227d104d0a7473e3f493d3d89295a18c", size = 3012189, upload-time = "2026-10-22T10:33:15.599Z" },
-    { url = "https://files.pythonhosted.org/packages/1a/e0/e606bcd413105e35eadc9d276c14823426743d739e9b3be2fb909f8d07ad/gdsfactoryplus-2.2.492-cp312-cp312-manylinux_2_28_x86_64.whl", hash = "sha256:7b322475240ba7ac5429fc1e275c22c57d84a9e92229cbb3fa2485357ed8b7ec", size = 3058831, upload-time = "2026-10-22T10:33:17.181Z" },
-    { url = "https://files.pythonhosted.org/packages/f1/96/f4f934939c1c7b64fc69ed73d71c180aee990a34010071284f73a551694d/gdsfactoryplus-2.2.492-cp312-cp312-win_amd64.whl", hash = "sha256:8e20354e3bb2f1bdcbcf73ef919bdb4c3828da5b86b886ee43e5f6e11ea3ec54", size = 2554001, upload-time = "2026-10-22T10:33:18.842Z" },
+    { url = "https://files.pythonhosted.org/packages/83/3e/009497dc42cac448a06550fc3408796f45cf9669dc6cb9a25449e5e5c19a/gdsfactoryplus-2.4.622-cp312-cp312-macosx_11_0_universal2.whl", hash = "sha256:2953a0b42315845b99d30d3bc0f5f4cbd97c384fe46635d69a6f2b8ae12c3b77", size = 5813861, upload-time = "2026-12-17T22:52:15.068Z" },
+    { url = "https://files.pythonhosted.org/packages/92/a6/68f494612f17561bfc3f84749f04aba52ecec39bbc1e1191d769032539f0/gdsfactoryplus-2.4.622-cp312-cp312-manylinux_2_28_aarch64.whl", hash = "sha256:057e0ce5dc18f4643f59701fffb0a8c506cf27bbdff31eb0898d76475685a951", size = 3281152, upload-time = "2026-12-17T22:52:17.058Z" },
+    { url = "https://files.pythonhosted.org/packages/d4/52/9de0dcc13d714db42ea455e04561186b1082ab3565149ff1b72ad4589b88/gdsfactoryplus-2.4.622-cp312-cp312-manylinux_2_28_x86_64.whl", hash = "sha256:c8bae831bca8758b91650f99d270e7f7ed9704ad2bfb5d7f4fb67e6a29e6a033", size = 3333894, upload-time = "2026-12-17T22:52:18.833Z" },
+    { url = "https://files.pythonhosted.org/packages/d1/04/50620920112333dd4ee6b56cf03c38d9f3c69162b7180bc118acf4a06a8f/gdsfactoryplus-2.4.622-cp312-cp312-win_amd64.whl", hash = "sha256:4bdcccd2db7d0b8af0a068bf210928a193921b472f82cf34d4628f8129b86743", size = 2817520, upload-time = "2026-12-17T22:52:20.758Z" },
 ]
 
 [[package]]
