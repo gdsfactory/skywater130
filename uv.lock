@@ -1073,7 +1073,7 @@ wheels = [
 
 [[package]]
 name = "doroutes"
-version = "1.6.1"
+version = "1.7.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "kfactory" },
@@ -1082,18 +1082,18 @@ dependencies = [
     { name = "shapely" },
 ]
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/d7/14/9003bb3e4edb8b756be7285b3ac39e127fa4af4198c69df97fe4199d9c8a/doroutes-1.6.1-cp312-cp312-macosx_11_0_arm64.whl", hash = "sha256:1f892d9a9405912ab4ded5839919ae8a4544d8f6228c31ba811e219a4f6894a5", size = 3371860, upload-time = "2026-11-09T15:58:13.664Z" },
-    { url = "https://files.pythonhosted.org/packages/c1/0b/d9383472818a11d53a4da2c86dab81b7e6cc2dfe1564ed1e4e36cbeee6b4/doroutes-1.6.1-cp312-cp312-manylinux_2_28_aarch64.whl", hash = "sha256:093e724ee98d3cdf0d135b1df0a4c231cb2fff7d2a63e9e746273c92e1266f03", size = 3587403, upload-time = "2026-11-09T15:58:15.412Z" },
-    { url = "https://files.pythonhosted.org/packages/3c/ad/0a2951760afe1ef93cc876a416ddb8e203be31748f5a5c89612ab650999f/doroutes-1.6.1-cp312-cp312-manylinux_2_28_x86_64.whl", hash = "sha256:c1fbb5fb03dcc3a1f361a620fdf8dda08f97cd31a108b57296043fbe2dc29e7c", size = 3725918, upload-time = "2026-11-09T15:58:16.851Z" },
-    { url = "https://files.pythonhosted.org/packages/73/3a/824b02fb527b9cc5b10946a74cceb46f7f9f1816199b5b78980553287c3e/doroutes-1.6.1-cp312-cp312-win_amd64.whl", hash = "sha256:13d50045c961c6cc86cdc8fb511dbb6c2cdf1915198eb7f9ecc65ab8ea40c708", size = 3163689, upload-time = "2026-11-09T15:58:18.38Z" },
-    { url = "https://files.pythonhosted.org/packages/7a/eb/5490061dbe51e268818f7ef9cb9d7736234082417e6bf85f82b2efbec1a1/doroutes-1.6.1-cp313-cp313-macosx_11_0_arm64.whl", hash = "sha256:335030c323b14277d111617ec554a58da11a18c1c3f4c2760664be72511d4b0e", size = 3370982, upload-time = "2026-11-09T15:58:19.636Z" },
-    { url = "https://files.pythonhosted.org/packages/62/ca/e828d27f98caa3224e4302b7c401bf68b9154af94490372c58a4fe334af7/doroutes-1.6.1-cp313-cp313-manylinux_2_28_aarch64.whl", hash = "sha256:20f592c1398a30a53aa280ab9d451c6a74d4dc00c0a2a2564a1d96a861ccdf3b", size = 3586714, upload-time = "2026-11-09T15:58:21.122Z" },
-    { url = "https://files.pythonhosted.org/packages/a1/fb/4960f2d9581531849ae9bbd8a73b5ffda91345629c3c278b2c771e907571/doroutes-1.6.1-cp313-cp313-manylinux_2_28_x86_64.whl", hash = "sha256:598c1bc1a83bc12a096822a412088db78bb8d2f0bbc8a9cbd6ecee7d8fe041fd", size = 3725119, upload-time = "2026-11-09T15:58:22.447Z" },
-    { url = "https://files.pythonhosted.org/packages/ff/55/13e60e5252d0d291d8cab62de5091c2b5186f0808998cdd4b11980fa3f9c/doroutes-1.6.1-cp313-cp313-win_amd64.whl", hash = "sha256:838a90e879cb4cd9125ac1c38c13ad2655c0e0d418b0176e744972eb3126f210", size = 3163489, upload-time = "2026-11-09T15:58:23.865Z" },
-    { url = "https://files.pythonhosted.org/packages/fa/71/37d6077d540e6802a627cb8bd94cecbd9bc3788face21d0d0cf96652a0fe/doroutes-1.6.1-cp314-cp314-macosx_11_0_arm64.whl", hash = "sha256:c454982d5047b78c8eb8c2463e789026663c130819211196560df22fe9eac4c6", size = 3367851, upload-time = "2026-11-09T15:58:25.006Z" },
-    { url = "https://files.pythonhosted.org/packages/a8/09/7cd605834ec3c663e9109c9754b2eca53542a9ef9746489be24e466ec295/doroutes-1.6.1-cp314-cp314-manylinux_2_28_aarch64.whl", hash = "sha256:70eedb9aaac444ca4881653e316c44658b3fb4110b447a87af14db842367548f", size = 3588224, upload-time = "2026-11-09T15:58:26.78Z" },
-    { url = "https://files.pythonhosted.org/packages/8a/80/c1dfda2658591d429d66f3c1a6ca75b02e1da100398fb4c052727c433dda/doroutes-1.6.1-cp314-cp314-manylinux_2_28_x86_64.whl", hash = "sha256:66472cbc1178e037187fb3411e53c8eb24991dab9107897221a377d74631eb47", size = 3725848, upload-time = "2026-11-09T15:58:28.032Z" },
-    { url = "https://files.pythonhosted.org/packages/ec/48/4a27634d9de3fc9fb29a404159d30969823b4dfb70389a7db58733344a8d/doroutes-1.6.1-cp314-cp314-win_amd64.whl", hash = "sha256:5922ee05e4823d82df3e085a9c141951cfff01b64e2d747a247862060f6ef1c1", size = 3162916, upload-time = "2026-11-09T15:58:29.396Z" },
+    { url = "https://files.pythonhosted.org/packages/5a/8c/b269533d1509b632d4212256a13d8201451f7a15386b63308f3470e74d79/doroutes-1.7.0-cp312-cp312-macosx_11_0_arm64.whl", hash = "sha256:2b22daee3152727793097bf9d9845871a50febdf9d64214ea56c459c919486e2", size = 4021340, upload-time = "2026-12-10T20:32:44.632Z" },
+    { url = "https://files.pythonhosted.org/packages/3c/41/04f2945097ab1c4d9bd8c43a0c0bbf3d755ec5d0324beb6440569ee4ba3e/doroutes-1.7.0-cp312-cp312-manylinux_2_28_aarch64.whl", hash = "sha256:4df14157e86acefe85a791ec19e3b900c7faf9218d4c77fdad82f6e4c34d04e7", size = 4076352, upload-time = "2026-12-10T20:32:46.771Z" },
+    { url = "https://files.pythonhosted.org/packages/a9/96/fbf5a27d6aff33613e2a3c3ff59c761793a5963a18e7cc67f0c25bb74931/doroutes-1.7.0-cp312-cp312-manylinux_2_28_x86_64.whl", hash = "sha256:e16710a29c6c4a2cca9d2b60b4523763bec88483f690627354d0f3b21d446e5e", size = 4369655, upload-time = "2026-12-10T20:32:48.424Z" },
+    { url = "https://files.pythonhosted.org/packages/3f/bc/a8d8fd614976a9f8d9bacf2af6c054489641d09e7eca140530331cf76913/doroutes-1.7.0-cp312-cp312-win_amd64.whl", hash = "sha256:75dc5c7791fad6a3b363e6beb5ce9106e71579450752c2f16e5805a601b71c15", size = 4093460, upload-time = "2026-12-10T20:32:49.982Z" },
+    { url = "https://files.pythonhosted.org/packages/b6/e9/05646ee5352227dfc1894149ece3c9b5cfa5cb2da5791190ef5aaa10128c/doroutes-1.7.0-cp313-cp313-macosx_11_0_arm64.whl", hash = "sha256:2dfde7046872590f465971e44a5850060f5b0d0319122a72b2434809d6879e8f", size = 4021435, upload-time = "2026-12-10T20:32:51.661Z" },
+    { url = "https://files.pythonhosted.org/packages/b0/28/646daa39c8b72ca5f64bf5f59ebf79e596bac00aac9fcb1eba042b6cd298/doroutes-1.7.0-cp313-cp313-manylinux_2_28_aarch64.whl", hash = "sha256:48d248ca35e20dcb24de60ddc50fb32ffb41860ffd6f26a8afe3bfa27f23040a", size = 4076416, upload-time = "2026-12-10T20:32:53.263Z" },
+    { url = "https://files.pythonhosted.org/packages/ce/6f/c132061f016d1526af995ffa10ca3386c267b219edb4b143ed306d33602e/doroutes-1.7.0-cp313-cp313-manylinux_2_28_x86_64.whl", hash = "sha256:bbc99616060a872cb295b585ac200e04e8fb4db709a1139be16db0336837bf45", size = 4369161, upload-time = "2026-12-10T20:32:55.319Z" },
+    { url = "https://files.pythonhosted.org/packages/73/6b/bd9fbbcf3125b0f7cc0b708fd6ea1dbf49401315440ce95795bfb4f91e9a/doroutes-1.7.0-cp313-cp313-win_amd64.whl", hash = "sha256:27aef02dc94cf2547d145bf1330dc694525d5bea0a8295c59a2c0f52a0982c26", size = 4093257, upload-time = "2026-12-10T20:32:57.024Z" },
+    { url = "https://files.pythonhosted.org/packages/e9/e8/4ff3516ef88d184bc0cea4071352e061cdf31fe57904a39232435cc47e18/doroutes-1.7.0-cp314-cp314-macosx_11_0_arm64.whl", hash = "sha256:f9c25122df890d20c7242d3f330152e18176c23ddfba9d44764fdaa2604724ac", size = 4021353, upload-time = "2026-12-10T20:32:59.167Z" },
+    { url = "https://files.pythonhosted.org/packages/d7/09/aae6ff8adc6f7b10dda625a745169944fa804d2956996ecdac7fcf64a3ce/doroutes-1.7.0-cp314-cp314-manylinux_2_28_aarch64.whl", hash = "sha256:c0ed86013ea91348e7d819ab0170a33121de893d2bd7d96c58414405c5053c63", size = 4076961, upload-time = "2026-12-10T20:33:01.903Z" },
+    { url = "https://files.pythonhosted.org/packages/30/57/82cd022d6ab2bd8ae20d589c4133cf7bfdfd7386162d27a181444f5422cd/doroutes-1.7.0-cp314-cp314-manylinux_2_28_x86_64.whl", hash = "sha256:71c481bafdc5b6ab4462b5bd3626790fc0f6015402a0dae95337e593c6f8b575", size = 4369892, upload-time = "2026-12-10T20:33:03.831Z" },
+    { url = "https://files.pythonhosted.org/packages/1f/f0/1737a2b5da69c833acd6d4f29f8bac6c86bd4ff836c2d3c11419a1e368b0/doroutes-1.7.0-cp314-cp314-win_amd64.whl", hash = "sha256:d268d8c1ef52ddf1e2f551732e9e0f7514681b1844e1fb7566a07e5b88985ac3", size = 4094787, upload-time = "2026-12-10T20:33:05.72Z" },
 ]
 
 [[package]]
